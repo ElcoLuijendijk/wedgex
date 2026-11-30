@@ -20,12 +20,12 @@ Run the jupyter notebook [wedgex.ipynb](wedgex.ipynb) to calculate particle traj
 
 ### or by running a minimal example:
 
-The wedge exhumation equations are contained in a python module named [wedgeqs.py](wedgeqs.py). See the [minimal_example.py](minimal_example.py) below on how to use the equation to calculate x and y positions of a rock particle inside the wedge over time:
+The wedge exhumation equations are contained in a python module named [lib/wedgeqs.py](lib/wedgeqs.py). See the [minimal_example.py](minimal_example.py) below on how to use the equation to calculate x and y positions of a rock particle inside the wedge over time:
 
 ````python
 import numpy as np
 import matplotlib.pyplot as pl
-import wedgeqs
+import lib.wedgeqs as wedgeqs
 
 t = np.linspace(0, -10e6, 101)
 x0, L = 100e3, 200e3
@@ -40,7 +40,7 @@ cb = fig.colorbar(sc, shrink=0.5)
 cb.set_label('Age (Ma)')
 ax.set_xlabel('Distance (km)')
 ax.set_ylabel('Elevation (km)')
-fig.show()
+pl.show()
 ````
 
 This example is also included as a python script: [minimal_example.py](minimal_example.py). Run the minimal example by navigating to the wedgex directory and typing the following in a terminal or windows powershell: `python minimal_example.py`

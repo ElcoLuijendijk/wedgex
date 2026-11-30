@@ -1,6 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as pl
-import wedgeqs
+import lib.wedgeqs as wedgeqs
 
 t = np.linspace(0, -10e6, 101)
 x0, L = 100e3, 200e3
@@ -15,4 +15,4 @@ cb = fig.colorbar(sc, shrink=0.5)
 cb.set_label('Age (Ma)')
 ax.set_xlabel('Distance (km)')
 ax.set_ylabel('Elevation (km)')
-fig.show()
+pl.show()
