@@ -711,8 +711,10 @@ def compare_modelled_and_measured_ages(params, params_to_change, limit_params, t
     elif metric_to_return == 'RMSE':
         return RMSE
     elif metric_to_return == 'misfit':
-        return misfit
+        # misfit and chi squared are dimensionless astropy quantities. return plain numbers, so that the results of
+        # the calibration can be stored in a table
+        return float(np.asarray(getattr(misfit, 'value', misfit)))
     elif metric_to_return == 'chisq':
-        return chi_sq
+        return float(np.asarray(getattr(chi_sq, 'value', chi_sq)))
     else:
         return MAE
