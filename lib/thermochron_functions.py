@@ -1,6 +1,10 @@
 import numpy as np
 import astropy.units as u
 
+# enable imperial units once when the module is imported. enabling them inside calculate_closure_temp added a
+# new copy of the astropy unit registry for every call, which caused a memory leak during model calibration
+u.imperial.enable()
+
 
 def calculate_closure_temp(time, temp, ea=None, omega=None, geom=1, thermochron_system=None,
                            min_gradient=1e-7 * u.K / u.year):
@@ -17,8 +21,6 @@ def calculate_closure_temp(time, temp, ea=None, omega=None, geom=1, thermochron_
 
     # populate values for ea and diff if these are not specified directly but the thermochronology system is
     if ea is None or omega is None:
-
-        u.imperial.enable()
 
         # default grain size for calculating omega for the MAr thermochronometer
         a_Mar = 100.0 * 1e-6 * u.m
