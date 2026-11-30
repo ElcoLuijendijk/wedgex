@@ -1,5 +1,5 @@
 """
-Test the analytical solution for particle trajectories against numerical particle tracking.
+Test the analytical solution for particle trajectories against numerical particle tracking, and test that the velocity field conserves volume.
 
 This automates the validation in section 4 of Luijendijk et al. (Solid Earth Discussions, https://doi.org/10.5194/se-2021-22), which is also shown in model_validation/wedgex_validation.ipynb. The two parameter sets are taken from the table with model parameters in the manuscript. The manuscript reports a maximum difference of 0.12 percent between the analytical and numerical particle depths.
 """
@@ -61,3 +61,32 @@ def test_analytical_solution_matches_numerical_particle_tracking(velocities):
     # most particles leave the wedge well before 300 million years, but enough points should remain for a comparison
     assert valid.sum() > 10000
     assert np.max(np.abs(relative_difference[valid])) < max_allowed_difference
+
+
+# wedge geometries (alpha, beta) of the example parameter sets and of the Kuru Chu cross-section in Bhutan
+geometries = {
+    'example_geometry': (0.05, -0.15),
+    'kuru_chu_geometry': (0.034, -0.17),
+}
+
+
+@pytest.mark.parametrize('geometry', geometries.values(), ids=geometries.keys())
+def test_velocity_field_conserves_volume(geometry):
+    alpha_, beta_ = geometry
+    vc, vd, vxa, vya = -3e-3, -3e-3, 1e-3, 1e-4
+
+    # points inside the wedge, between 10 and 190 km from the tip and between 5 and 95 percent of the wedge height
+    x = np.linspace(10e3, 190e3, 10)[:, np.newaxis]
+    fraction = np.linspace(0.05, 0.95, 10)[np.newaxis, :]
+    y = beta_ * x + fraction * (alpha_ - beta_) * x
+
+    # divergence of the velocity field using central differences
+    h = 1.0
+    vx_right, _ = wedgeqs.velocity_compression_and_transport(x + h, y, alpha_, beta_, L, vc, vd, vxa, vya)
+    vx_left, _ = wedgeqs.velocity_compression_and_transport(x - h, y, alpha_, beta_, L, vc, vd, vxa, vya)
+    _, vy_up = wedgeqs.velocity_compression_and_transport(x, y + h, alpha_, beta_, L, vc, vd, vxa, vya)
+    _, vy_down = wedgeqs.velocity_compression_and_transport(x, y - h, alpha_, beta_, L, vc, vd, vxa, vya)
+    divergence = (vx_right - vx_left) / (2 * h) + (vy_up - vy_down) / (2 * h)
+
+    # the divergence should be negligible compared to the horizontal strain rate vc / L
+    assert np.max(np.abs(divergence)) < 1e-6 * abs(vc / L)

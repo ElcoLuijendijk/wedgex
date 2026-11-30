@@ -8,6 +8,36 @@ particle tracking using these fields.
 import numpy as np
 
 
+def geometry_coefficients(alpha, beta):
+
+    """
+    Coefficients epsilon and zeta of the vertical velocity due to compression of the wedge, vyc = vn * (epsilon * y + zeta * x)
+
+    The vertical velocity follows from a linear interpolation between the velocity parallel to the base of the wedge and the velocity at the land surface. The velocity at the land surface follows from a volume balance in which the erosional outflux through the sloping land surface, including the flux carried by the horizontal velocity, equals the influx at the back of the wedge. This results in an incompressible velocity field, vyc = vn * (2 * beta * x - y), so that epsilon = -1 and zeta = 2 * beta.
+
+    Earlier versions used epsilon = -2 - beta / (alpha - beta) and zeta = 2 * beta + alpha * beta / (alpha - beta). These omitted the flux carried by the horizontal velocity through the sloping land surface, which resulted in a velocity field that is not volume conserving for alpha > 0.
+
+    Parameters
+    ----------
+    alpha : float
+        The slope of the land surface (m/m). Not used for the current coefficients, but kept so that the function signature reflects the wedge geometry.
+    beta : float
+        The slope of the base of the wedge (m/m)
+
+    Returns
+    -------
+    epsilon : float
+        Coefficient for the vertical position in the expression for vertical velocity
+    zeta : float
+        Coefficient for the horizontal position in the expression for vertical velocity
+    """
+
+    epsilon = -1.0
+    zeta = 2.0 * beta
+
+    return epsilon, zeta
+
+
 def analytical_solution(t, x0, alpha, beta, L, vc, vd, vxa, vya, remove_particles_outside_wedge=True):
 
     """
@@ -47,8 +77,7 @@ def analytical_solution(t, x0, alpha, beta, L, vc, vd, vxa, vya, remove_particle
     """
 
     # geometry coefficients
-    epsilon = -2.0 - (beta / (alpha - beta))
-    zeta = 2.0 * beta + (alpha * beta) / (alpha - beta)
+    epsilon, zeta = geometry_coefficients(alpha, beta)
 
     # calculate normalized compression velocity
     vn = vc / L
@@ -141,7 +170,7 @@ def analytical_solution_simplified(t, x0, alpha, beta, L, vc, vd, vxa, vya):
     """
 
     # geometry coefficient
-    epsilon = -2 - (beta / (alpha - beta))
+    epsilon, zeta = geometry_coefficients(alpha, beta)
 
     # calculate normalized compression velocity
     vn = vc / L
@@ -202,9 +231,7 @@ def velocity_compression_and_transport(xs, ys, alpha, beta, L, vc, vd, vxa, vya,
 
     """
 
-    epsilon = -2 - (beta / (alpha - beta))
-
-    zeta = 2 * beta + (alpha * beta) / (alpha - beta)
+    epsilon, zeta = geometry_coefficients(alpha, beta)
 
     vn = vc / L
 
