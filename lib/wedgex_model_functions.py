@@ -578,7 +578,7 @@ def compare_modelled_and_measured_ages(params, params_to_change, limit_params, t
 
     ME = np.mean(data - prediction)
     MAE = sklearn.metrics.mean_absolute_error(data, prediction)
-    RMSE = sklearn.metrics.mean_squared_error(data, prediction, squared=False)
+    RMSE = np.sqrt(sklearn.metrics.mean_squared_error(data, prediction))
     R2 = sklearn.metrics.r2_score(data, prediction)
 
     misfit = misfit_function(data, age_und_adj, prediction) * len(data)

@@ -1,6 +1,5 @@
 import numpy as np
 import astropy.units as u
-from shapely.geometry import LineString
 
 
 def calculate_closure_temp(time, temp, ea=None, omega=None, geom=1, thermochron_system=None,
@@ -175,19 +174,19 @@ def find_intersections(A, B):
 
 
 def calculate_closure_age(time, temp, ea=None, omega=None, geom=1, thermochron_system=None, verbose=False,
-                          closure_temperature_error=0.0, subsample_T_history=None):
+                          closure_temperature_error=0.0, subsample_T_history=5):
     """
     first calculate closure temperatures and then find the intersection between the closure temperature vs time curve 
     and the temperature vs time curve
     """
-
-    temp_K = temp.to(u.K, equivalencies=u.temperature())
 
     if subsample_T_history is not None:
         # take every x temperature history points to avoid spurious changes in dT/dx with small timesteps
         # todo: replace this with a more elegant moving average algorithm
         time = time[subsample_T_history:-subsample_T_history:subsample_T_history]
         temp = temp[subsample_T_history:-subsample_T_history:subsample_T_history]
+
+    temp_K = temp.to(u.K, equivalencies=u.temperature())
 
     Tc = calculate_closure_temp(time, temp_K, ea=ea, omega=omega, geom=geom, thermochron_system=thermochron_system)
 
@@ -197,7 +196,7 @@ def calculate_closure_age(time, temp, ea=None, omega=None, geom=1, thermochron_s
     if verbose is True:
         print('closure temp = ', Tc)
 
-    if Tc.max() < temp.min() or Tc.min() > temp.max():
+    if Tc.max() < temp_K.min() or Tc.min() > temp_K.max():
         # print('warning, cooling temp outside of range of thermochron temps')
         # print('range: ', Tc.min(), Tc.max())
         # raise ValueError
@@ -207,8 +206,6 @@ def calculate_closure_age(time, temp, ea=None, omega=None, geom=1, thermochron_s
     else:
         #xy1 = np.vstack([time.to(u.year).value, temp.value]).T
         #xy2 = np.vstack([time.to(u.year).value, Tc.value]).T
-
-        print(time.shape, temp.shape, temp_K.shape, Tc.shape)
 
         xy1 = np.vstack([time.to(u.year).value, temp_K.value]).T
         xy2 = np.vstack([time.to(u.year).value, Tc.value]).T
@@ -233,7 +230,9 @@ def calculate_closure_age(time, temp, ea=None, omega=None, geom=1, thermochron_s
                 print('no intersection found')
             return np.nan, np.nan
 
-        xi, yi = xi_[0], yi_[0]
+        # use the youngest intersection as closure age, since any older intersection is reset by later reheating
+        ind_young = np.argmin(xi_)
+        xi, yi = xi_[ind_young], yi_[ind_young]
 
         age = xi * u.year
         Tc_int = yi * u.K
