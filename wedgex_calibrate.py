@@ -248,10 +248,12 @@ opt_method = "Nelder-Mead"
 # if True the model will limit vc <= 0, vd <= 0, vxa >= 0, vya >=0
 limit_params = True
 
-# convergence criteria for optimization algorithm
-# see https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.fmin.html for more info
-xtol = 1e-8
-ftol = 1e-8
+# convergence criteria for the optimization algorithm. the calibration uses parameters that are divided by a typical
+# value (the largest absolute value of the range of starting values) and a model error that is divided by its value
+# at the starting point, so that these are relative values: xatol for the parameters and fatol for the model error.
+# see https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.minimize.html for more info
+xatol = 1e-3
+fatol = 1e-4
 
 # max number of iterations. a calibration with five parameters typically needs several hundred iterations to converge
 maxiter = 1000
@@ -411,7 +413,10 @@ print('starting optimization, this may take a while, especially in combination w
 #opt_results = scipy.optimize.fmin(wedgex_model_functions.compare_modelled_and_measured_ages, 
 #                                  params_, args=args, 
 #                                  maxiter=maxiter, xtol=xtol, ftol=ftol, full_output=True)
-opt_options = {"maxiter": maxiter}
+opt_options = {"maxiter": maxiter, "xatol": xatol, "fatol": fatol}
+
+# typical value of each parameter, used to scale the parameters during the calibration
+parameter_scales = [max(abs(v) for v in starting_value_ranges[p]) for p in params_to_change]
 
 # starting points: the values in params, followed by points drawn by latin hypercube sampling
 starting_points = [params_]
@@ -425,7 +430,7 @@ print('running %i calibrations, %i in parallel' % (len(starting_points), n_jobs)
 
 all_opt_results = wedgex_model_functions.calibrate_from_multiple_starting_points(
     wedgex_model_functions.compare_modelled_and_measured_ages, starting_points, args,
-    method=opt_method, options=opt_options, n_jobs=n_jobs)
+    method=opt_method, options=opt_options, n_jobs=n_jobs, scales=parameter_scales)
 
 # continue with the best calibration
 opt_results = all_opt_results[0]

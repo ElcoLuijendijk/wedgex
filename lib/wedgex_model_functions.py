@@ -7,7 +7,9 @@ import sys
 import itertools
 import warnings
 import numpy as np
+import hashlib
 import scipy.optimize
+import scipy.spatial
 import sklearn.metrics
 import joblib
 import lib.wedgeqs as wedgeqs
@@ -17,18 +19,43 @@ import astropy.units as u
 import lib.thermochron_functions as thermochron_functions
 
 
-def _minimize_from_starting_point(objective, x0, args, method, options):
+def _scaled_objective(scaled_params, objective, scales, normalization, *args):
+    """
+    Objective function for scaled parameters, normalized by the value of the objective function at the starting point. Used by _minimize_from_starting_point.
+    """
+
+    return objective(np.asarray(scaled_params) * scales, *args) / normalization
+
+
+def _minimize_from_starting_point(objective, x0, args, method, options, scales=None):
     """
     Run a single model calibration from one starting point. Used by calibrate_from_multiple_starting_points.
+
+    If scales is given, the optimization uses parameters divided by these scales and an objective function that is divided by its value at the starting point. This means that all parameters and the objective function are of the order of one, so that the convergence criteria of the optimization method are relative values. The results are converted back to the original parameters and objective function.
     """
 
     warnings.filterwarnings('ignore')
 
-    return scipy.optimize.minimize(objective, x0, args=args, method=method, options=options)
+    if scales is None:
+        return scipy.optimize.minimize(objective, x0, args=args, method=method, options=options)
+
+    scales = np.asarray(scales, dtype=float)
+    normalization = objective(np.asarray(x0), *args)
+    result = scipy.optimize.minimize(_scaled_objective, np.asarray(x0) / scales,
+                                     args=(objective, scales, normalization) + tuple(args),
+                                     method=method, options=options)
+
+    result.x = result.x * scales
+    result.fun = result.fun * normalization
+    if 'final_simplex' in result:
+        simplex, values = result.final_simplex
+        result.final_simplex = (simplex * scales, values * normalization)
+
+    return result
 
 
 def calibrate_from_multiple_starting_points(objective, starting_points, args, method='Nelder-Mead', options=None,
-                                            n_jobs=4):
+                                            n_jobs=4, scales=None):
     """
     Calibrate model parameters from several starting points, running the calibrations in parallel.
 
@@ -48,6 +75,8 @@ def calibrate_from_multiple_starting_points(objective, starting_points, args, me
         Options for the optimization method, see scipy.optimize.minimize
     n_jobs : int
         Number of calibrations that are run in parallel
+    scales : array-like, optional
+        Typical values of the parameters. If given, the optimization uses parameters divided by these values and an objective function normalized by its value at the starting point, so that the convergence criteria are relative values. This is recommended for parameters with very different magnitudes.
 
     Returns
     -------
@@ -62,7 +91,7 @@ def calibrate_from_multiple_starting_points(objective, starting_points, args, me
         os.environ['PYTHONPATH'] = os.pathsep.join([p for p in [wedgex_dir, python_path] if p])
 
     results = joblib.Parallel(n_jobs=n_jobs, backend='loky')(
-        joblib.delayed(_minimize_from_starting_point)(objective, x0, args, method, options)
+        joblib.delayed(_minimize_from_starting_point)(objective, x0, args, method, options, scales)
         for x0 in starting_points)
 
     for result, x0 in zip(results, starting_points):
@@ -155,6 +184,24 @@ def run_model_multiple_samples(t, x0s, alpha, beta, L, vc, vd, vxa, vya):
     return xp, yp, dp
 
 
+_triangulation_cache = {}
+
+
+def get_triangulation(points):
+    """
+    Return the Delaunay triangulation of a set of points, reusing the triangulation if it was calculated before for the same points.
+
+    The triangulation of the nodes of the numerical model is the most time consuming part of the interpolation of temperatures. The nodes do not change between model runs with the same mesh, so the triangulation is stored and reused. Only the triangulation of the most recent set of points is kept.
+    """
+
+    key = (points.shape, hashlib.sha1(np.ascontiguousarray(points).tobytes()).hexdigest())
+    if key not in _triangulation_cache:
+        _triangulation_cache.clear()
+        _triangulation_cache[key] = scipy.spatial.Delaunay(points)
+
+    return _triangulation_cache[key]
+
+
 def interpolate_thermal_history(x_samples, y_samples, Tx, Ty, T, remove_T_jumps=True, max_T_change=5.0 * u.deg_C):
     """
     get the thermal history for rock samples from a model temperature field and sample trajectories over time
@@ -162,10 +209,11 @@ def interpolate_thermal_history(x_samples, y_samples, Tx, Ty, T, remove_T_jumps=
 
     T_history_samples = np.zeros(x_samples.shape) * u.deg_C
 
-    Txy = np.vstack([Tx, Ty]).T
+    Txy = np.vstack([np.asarray(getattr(Tx, 'value', Tx)), np.asarray(getattr(Ty, 'value', Ty))]).T
 
-    # set up interpolator
-    T_int = scipy.interpolate.LinearNDInterpolator(Txy, T)
+    # set up interpolator, reusing the triangulation of the model nodes because the mesh does not change between
+    # model runs during a calibration
+    T_int = scipy.interpolate.LinearNDInterpolator(get_triangulation(Txy), np.asarray(getattr(T, 'value', T)))
     # xy_samples = np.vstack([x_samples, y_samples])
 
     # interpolate to get T values for samples from modelled T mesh
