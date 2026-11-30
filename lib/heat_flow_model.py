@@ -16,6 +16,8 @@ FiPy runs the first gmsh program that it finds on the system path, so activate t
 """
 
 
+import functools
+
 import numpy as np
 import scipy.interpolate
 
@@ -25,6 +27,9 @@ except ImportError:
     raise ImportError('error, could not import FiPY module. check here on how to install this: https://www.ctcms.nist.gov/fipy/')
 
     
+# the mesh only depends on the geometry of the model domain, which does not change during a model calibration.
+# meshes are therefore stored and reused for the same arguments, which avoids generating a new mesh for each model run
+@functools.lru_cache(maxsize=4)
 def create_rectangle_mesh_with_fault(Lx, Ly, alpha, beta, Lxmin, cellsize_wedge_top, cellsize_wedge_bottom, cellsize_footwall):
     
     """
@@ -246,12 +251,14 @@ def model_heat_transport(Lx, Ly, alpha, beta, Lxmin, cellsize_wedge_top, cellsiz
 
     eq = (diffTerm == convTerm - sourceTerm)
 
-    # solve eequation
-    solver = fipy.solvers.LinearGMRESSolver(iterations=10000)
+    # solve equation using a direct solver. iterative solvers such as GMRES with the default tolerance were found to
+    # deviate up to 5 degrees C from the exact solution for this problem, and the direct solver is also faster
+    solver = fipy.solvers.LinearLUSolver()
     eq.solve(var=T, solver=solver)
 
-    # convert result to arrays
-    T_array = T(mesh.cellCenters.globalValue)
+    # convert result to arrays. T.globalValue contains the temperatures at the cell centers in the same order as
+    # mesh.cellCenters, which avoids a slow nearest neighbour search for each cell center
+    T_array = np.array(T.globalValue)
     x, y = mesh.cellCenters.globalValue
     
     #q_array = q(mesh.cellCenters.globalValue)
