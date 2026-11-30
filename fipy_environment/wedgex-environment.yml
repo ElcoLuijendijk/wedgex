@@ -24,3 +24,4 @@ dependencies:
   - nbconvert
   - ipykernel
   - pytest
+  - sympy
