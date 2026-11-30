@@ -20,6 +20,7 @@
 # In[1]:
 
 
+import os
 import string
 import itertools
 import datetime
@@ -238,7 +239,7 @@ e_folding_depth = 17500.0
 calibration_params = {'calibration_metric': 'RMSE', 'limit_params': True, 'xtol': 1e-8, 'ftol': 1e-8}
 
 # metric to calibrate the models. use 'MAE' or 'chisq'
-calibration_metric = 'RMSE'
+calibration_metric = os.environ.get('WEDGEX_CALIBRATION_METRIC', 'RMSE')
 
 # https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.minimize.html
 opt_method = "Nelder-Mead"
@@ -259,8 +260,10 @@ maxiter = 1000
 # the others are drawn by latin hypercube sampling within the ranges in starting_value_ranges
 n_starting_points = 8
 
-# number of calibrations that are run in parallel
-n_jobs = 4
+# number of calibrations that are run in parallel, can also be set with the environment variable WEDGEX_N_JOBS.
+# each calibration needs about 1.3 GB of memory with the default mesh, so on a machine with 16 GB of memory
+# not more than about 4 to 6 calibrations should run at the same time
+n_jobs = int(os.environ.get('WEDGEX_N_JOBS', 4))
 
 # range of starting values for each parameter, in the same units as params (m/yr for velocities)
 starting_value_ranges = {'convergence': [5e-3, 3e-2], 'conv_part': [0.1, 0.9], 'deform_part': [0.1, 0.9],
@@ -269,6 +272,39 @@ starting_value_ranges = {'convergence': [5e-3, 3e-2], 'conv_part': [0.1, 0.9], '
 
 # seed for the random generator, so that the starting points can be reproduced
 random_seed = 1
+
+
+# ## Cross-section specific settings
+# 
+# Settings that differ between cross-sections. The cross-section is selected with the variable xsection, or with the environment variable WEDGEX_XSECTION when running the calibration as a script, for instance `WEDGEX_XSECTION=central_nepal python wedgex_calibrate.py`. The thermal parameters are the same for all cross-sections, so that differences in the results reflect the kinematics.
+
+# In[ ]:
+
+
+# cross-section to calibrate, kuru_chu is the default case
+xsection = os.environ.get('WEDGEX_XSECTION', 'kuru_chu')
+
+# kuru_chu: geometry based on Long et al. (2012), Coutand et al. (2014) and McQuarrie and Ehlers (2015)
+# central_nepal: samples between 84 and 85.7 E compiled by McQuarrie and Ehlers (2017), distance to the
+# Main Frontal Thrust calculated with utilities/project_central_nepal_data.py. The basal slope follows the planar
+# Main Himalayan Thrust with a dip of 10 degrees of Bollinger et al. (2006), the surface slope approximates an
+# elevation of 5 km at 150 km from the Main Frontal Thrust. MAr ages above 30 Ma are not reset and are removed.
+xsection_settings = {
+    'kuru_chu': {'thermochron_data_file': 'data/thermochron_data_projected.csv',
+                 'L': 200e3 * u.m, 'alpha': 0.034, 'beta': -0.17, 'reset_age_limit': 100.0},
+    'central_nepal': {'thermochron_data_file': 'data/thermochron_data_central_nepal_projected.csv',
+                      'L': 200e3 * u.m, 'alpha': 0.033, 'beta': -0.176, 'reset_age_limit': 30.0},
+}
+
+settings = xsection_settings[xsection]
+thermochron_data_file = settings['thermochron_data_file']
+L = settings['L']
+alpha = settings['alpha']
+beta = settings['beta']
+reset_age_limit = settings['reset_age_limit']
+model_run_name = xsection
+
+print('cross-section: %s, data file: %s, alpha = %0.3f, beta = %0.3f, L = %s' % (xsection, thermochron_data_file, alpha, beta, L))
 
 
 # ## Set up initial particle positions and timesteps
