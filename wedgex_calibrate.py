@@ -40,8 +40,11 @@ import lib.wedgeqs as wedgeqs
 # function wrappers to run multiple models and compare modelled and measured thermochron ages
 import lib.wedgex_model_functions as wedgex_model_functions
 
-# optional: advective-conductive heat flow model
-import lib.heat_flow_model as hf
+# optional: advective-conductive heat flow model, requires FiPy and Gmsh
+try:
+    import lib.heat_flow_model as hf
+except ImportError:
+    print("could not import the heat flow model because FiPy is not installed, only thermal_history_model = 'fixed_gradient' can be used")
 
 
 # In[2]:
@@ -56,7 +59,7 @@ pl.rcParams['mathtext.default'] = 'regular'
 try:
     from cmcrameri import cm
     cmap = cm.batlow
-except:
+except ImportError:
     cmap = 'viridis'
 
 
@@ -105,7 +108,7 @@ calibrate_parameters = False
 #model_run_name = 'calibrated'
 
 params_to_change = ['convergence', 'conv_part', 'deform_part', 'vxa', 'vya']
-#params = [20e-3 * u.m / u.year, 0.5, 0.5, 1e-5, 1e-5]
+params = [20e-3 * u.m / u.year, 0.5, 0.5, 1e-5, 1e-5]
 
 #params_to_change = ['vc', 'vd']#, 'vxa', 'vya']
 #params = [2e-3 * u.m / u.year, -8e-3 * u.m / u.year]#, 1e-5 * u.m / u.year, 1e-5 * u.m / u.year]
@@ -159,7 +162,7 @@ thermochron_model = 'Dodson'
 thermochron_systems = ['AFT', 'ZHe', 'MAr']
 
 # only low-T thermochron
-#thermochron_systems = ['AFT', 'ZHe']
+#thermochron_systems = ['AHe', 'AFT', 'ZHe', 'ZFT']
 
 # excluding low-T
 #thermochron_systems = ['ZHe', 'ZFT', 'MAr']
@@ -289,9 +292,9 @@ print('thermochron data systems in file: ', df[thermochronometer_col].unique())
 if remove_non_reset_ages is True:
 
     print('ages before removing non-reset ages:\n', df['age'].describe())
-    
+
     df = df[df['age'] < reset_age_limit]
-    
+
     print('ages after removing non-reset ages:\n', df['age'].describe())
 
 
@@ -322,8 +325,8 @@ thermochron_system_samples = df[thermochronometer_col].values
 # In[11]:
 
 
-import imp
-imp.reload(wedgex_model_functions)
+import importlib
+importlib.reload(wedgex_model_functions)
 
 import warnings
 warnings.filterwarnings('ignore')
@@ -335,7 +338,7 @@ for p in params:
         params_.append(p.value)
     else:
         params_.append(p)
-        
+
 #params_ = [p.value for p in params]
 #params_ = params
 
@@ -385,7 +388,7 @@ dfr = pd.DataFrame(index=np.arange(len(model_errors)), columns=params_to_change 
 
 for i, p in enumerate(params_to_change):
     dfr[p] = param_tries[:, i]
-    
+
 dfr["model_error"] = model_errors
 
 today = datetime.datetime.now()
