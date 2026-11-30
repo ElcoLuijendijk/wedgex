@@ -5,13 +5,13 @@ This needs FiPY and GMSH:
 * https://www.ctcms.nist.gov/fipy/
 * https://gmsh.info/
         
-Recommended installation method:
-    
-conda create --name fipy --channel conda-forge python=3.8.8 fipy
-    
-conda activate fipy
+Recommended installation method, from the main wedgex directory:
 
-pip install gmsh
+conda env create -f fipy_environment/wedgex-environment.yml
+
+conda activate fipy-wedgex
+
+FiPy runs the first gmsh program that it finds on the system path, so activate the environment before running this code. See the readme file for more information.
 
 """
 
