@@ -18,7 +18,6 @@ dependencies:
   - fipy
   - pandas
   - astropy
-  - shapely
   - scikit-learn
   - cmcrameri
   - jupyter
