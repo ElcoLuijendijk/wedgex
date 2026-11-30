@@ -84,6 +84,10 @@ Note the following:
 * On macOS the operating system may block Gmsh the first time it runs, because it is not signed by a registered Apple developer. FiPy then reports the misleading error `Gmsh version must be >= 2.0`. To solve this, open System Settings, go to Privacy & Security, click Allow Anyway next to the message about gmsh, and run `gmsh --version` once in a terminal.
 * The file [fipy_environment/scipy-environment.yml](fipy_environment/scipy-environment.yml) contains only the dependencies of FiPy itself, without FiPy and the other modules used by wedgex.
 
+## Testing
+
+The analytical solution can be tested against numerical particle tracking by running `python -m pytest tests` in the main wedgex directory. This repeats the validation of the analytical solution that is described in the accompanying publication for the two example parameter sets, and requires [pytest](https://pytest.org).
+
 ## Additional notebooks
 
 * The notebook [model_validation/wedgex_validation.ipynb](model_validation/wedgex_validation.ipynb) contains additional model validation figures and can be used to reproduce several figures in the accompanying publication.

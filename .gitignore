@@ -114,3 +114,7 @@ venv.bak/
 
 # mypy
 .mypy_cache/
+
+# keep the automated tests, which are otherwise ignored by the *test* pattern above
+!tests/
+!tests/test_*.py

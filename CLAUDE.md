@@ -8,11 +8,12 @@ Wedgex is a research code (published on Zenodo, doi 10.5281/zenodo.4571576) that
 
 ## Running
 
-There is no build system, package config or test suite. Everything is run from the repository root, because modules are imported as `lib.<module>`.
+There is no build system or package config. Everything is run from the repository root, because modules are imported as `lib.<module>`.
 
 - Main workflow: `jupyter notebook wedgex.ipynb` (forward model, figures, optional calibration).
 - Calibration as a script (long running, previously run with `nohup`): `python wedgex_calibrate.py`. This file is generated from `wedgex_calibrate.ipynb`: edit the notebook only, then regenerate the script with `jupyter nbconvert --to script wedgex_calibrate.ipynb`. Results are written to `data/calibrated_parameters_<n>_tries_<date>.csv/.pck`.
-- Model validation (analytical vs numerical particle tracking, error of the simplified solution): `model_validation/wedgex_validation.ipynb`. This is the closest thing to a test.
+- Model validation (analytical vs numerical particle tracking, error of the simplified solution): `model_validation/wedgex_validation.ipynb`.
+- Tests: `python -m pytest tests` (about 10 s, no FiPy needed). `tests/test_wedgeqs.py` automates the validation in section 4 of the manuscript: the analytical particle depths must match numerical particle tracking within 0.15 percent (manuscript reports max 0.12 percent) for parameter sets 1 and 2. Run a single case with `python -m pytest tests -k parameter_set_2`. Keep tests minimal, and do not add tests for the thermochron code.
 - Minimal example, needs only numpy and matplotlib (no FiPy or gmsh): `python minimal_example.py`.
 
 Dependencies: numpy, scipy, pandas, matplotlib, scikit-learn, astropy (units), plus FiPy and gmsh for the numerical heat flow model. The full environment is `fipy_environment/wedgex-environment.yml` (`conda env create -f fipy_environment/wedgex-environment.yml`, env name `fipy-wedgex`). FiPy calls the first `gmsh` on PATH and an old Gmsh 3.0.5 in `/usr/local/bin` produces no mesh cells, so when running outside an activated env put the env's `bin` directory (`$(conda info --base)/envs/fipy-wedgex/bin`) first on PATH (e.g. for `jupyter nbconvert --execute`). `cmcrameri` is optional for colormaps. FiPy is only needed when `thermal_history_model = 'numerical'`: `lib/wedgex_model_functions.py` imports `lib/heat_flow_model.py` inside that branch, and the notebooks wrap the `hf` import in try/except, so `'fixed_gradient'` works without FiPy and Gmsh.
