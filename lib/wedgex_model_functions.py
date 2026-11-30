@@ -500,7 +500,7 @@ def compare_modelled_and_measured_ages(params, params_to_change, limit_params, t
     #                                       default_exhumation_rate, L)
 
     # get temp history of samples
-    if thermal_history_model is 'numerical':
+    if thermal_history_model == 'numerical':
         T_history_samples = interpolate_thermal_history(x_samples, y_samples, Tx, Ty, T)
     else:
         n_samples = len(x_samples)
