@@ -60,7 +60,7 @@ The minimal example only requires [numpy](https://numpy.org/) and [matplotlib](h
 
 The notebooks require in addition [pandas](https://pandas.pydata.org/), [scipy](https://www.scipy.org/), [scikit-learn](https://scikit-learn.org), [astropy](https://www.astropy.org/), and [Jupyter](https://jupyter.org/) to run the notebooks. The colormap package [cmcrameri](https://pypi.org/project/cmcrameri/) is optional. The notebooks in the [utilities](utilities) directory, which are used to extract the thermochronology data along the cross-section and to create a location map, also need [geopandas](https://geopandas.org), [shapely](https://shapely.readthedocs.io), [pyproj](https://pyproj4.github.io/pyproj/) and [cartopy](https://scitools.org.uk/cartopy/). These are not included in the conda environment file below.
 
-The numerical heat flow model ([lib/heat_flow_model.py](lib/heat_flow_model.py)), which is used to calculate the temperature field of the wedge in the main notebook, requires [FiPy](https://www.ctcms.nist.gov/fipy/) and the mesh generator [Gmsh](https://gmsh.info/).
+The numerical heat flow model ([lib/heat_flow_model.py](lib/heat_flow_model.py)), which is used to calculate the temperature field of the wedge in the main notebook, requires [FiPy](https://www.ctcms.nist.gov/fipy/) and the mesh generator [Gmsh](https://gmsh.info/). The heat flow model is optional: without FiPy and Gmsh you can set `thermal_history_model = 'fixed_gradient'` in the notebooks to use a fixed geothermal gradient instead.
 
 
 ## Installing the heat flow model

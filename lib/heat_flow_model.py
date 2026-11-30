@@ -21,7 +21,7 @@ import scipy.interpolate
 
 try:
     import fipy
-except:
+except ImportError:
     raise ImportError('error, could not import FiPY module. check here on how to install this: https://www.ctcms.nist.gov/fipy/')
 
     

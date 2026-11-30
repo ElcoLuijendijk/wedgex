@@ -10,9 +10,6 @@ import lib.wedgeqs as wedgeqs
 import scipy.interpolate
 import astropy.units as u
 
-# optional: advective-conductive heat flow model
-import lib.heat_flow_model as hf
-
 import lib.thermochron_functions as thermochron_functions
 
 
@@ -474,6 +471,9 @@ def compare_modelled_and_measured_ages(params, params_to_change, limit_params, t
     #                                    K, rho, c, H0, e_folding_depth)
 
     if thermal_history_model == 'numerical':
+        # import the heat flow model here, so that FiPy is only required when the numerical model is used
+        import lib.heat_flow_model as hf
+
         Tx_, Ty_, T_, q, mesh = hf.model_heat_transport(L_, Ly_, alpha, beta, Lxmin_,
                                                         cellsize_wedge_top_, cellsize_wedge_bottom_, cellsize_footwall_,
                                                         vd_, vc_, vxa_, vya_, v_downgoing_,
