@@ -288,7 +288,7 @@ xsection = os.environ.get('WEDGEX_XSECTION', 'kuru_chu')
 
 # kuru_chu: geometry based on Long et al. (2012), Coutand et al. (2014) and McQuarrie and Ehlers (2015)
 # central_nepal: samples between 84 and 85.7 E compiled by McQuarrie and Ehlers (2017), distance to the
-# Main Frontal Thrust calculated with utilities/project_central_nepal_data.py. The basal slope follows the planar
+# Main Frontal Thrust calculated with utilities/prepare_central_nepal_data.py. The basal slope follows the planar
 # Main Himalayan Thrust with a dip of 10 degrees of Bollinger et al. (2006), the surface slope approximates an
 # elevation of 5 km at 150 km from the Main Frontal Thrust. MAr ages above 30 Ma are not reset and are removed.
 xsection_settings = {
