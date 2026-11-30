@@ -2,15 +2,73 @@
 This contains the core model functions for wedgex
 """
 
+import os
 import sys
 import itertools
+import warnings
 import numpy as np
+import scipy.optimize
 import sklearn.metrics
+import joblib
 import lib.wedgeqs as wedgeqs
 import scipy.interpolate
 import astropy.units as u
 
 import lib.thermochron_functions as thermochron_functions
+
+
+def _minimize_from_starting_point(objective, x0, args, method, options):
+    """
+    Run a single model calibration from one starting point. Used by calibrate_from_multiple_starting_points.
+    """
+
+    warnings.filterwarnings('ignore')
+
+    return scipy.optimize.minimize(objective, x0, args=args, method=method, options=options)
+
+
+def calibrate_from_multiple_starting_points(objective, starting_points, args, method='Nelder-Mead', options=None,
+                                            n_jobs=4):
+    """
+    Calibrate model parameters from several starting points, running the calibrations in parallel.
+
+    Each calibration is a separate call of scipy.optimize.minimize. Running calibrations from different starting points shows whether the optimum depends on the starting values, and the calibrations can be run in parallel because they are independent. The calibrations are run in separate processes using the loky backend of joblib, which unlike the standard multiprocessing module does not execute the main script again in each process.
+
+    Parameters
+    ----------
+    objective : function
+        Function to minimize, for instance compare_modelled_and_measured_ages
+    starting_points : list of array-like
+        Starting values of the parameters for each calibration
+    args : tuple
+        Additional arguments for the objective function
+    method : string
+        Optimization method, see scipy.optimize.minimize
+    options : dict
+        Options for the optimization method, see scipy.optimize.minimize
+    n_jobs : int
+        Number of calibrations that are run in parallel
+
+    Returns
+    -------
+    results : list
+        Results of scipy.optimize.minimize for each starting point, sorted from the lowest to the highest value of the objective function. Each result includes the starting point as x0.
+    """
+
+    # make sure that the worker processes can import the lib directory of wedgex
+    wedgex_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    python_path = os.environ.get('PYTHONPATH', '')
+    if wedgex_dir not in python_path.split(os.pathsep):
+        os.environ['PYTHONPATH'] = os.pathsep.join([p for p in [wedgex_dir, python_path] if p])
+
+    results = joblib.Parallel(n_jobs=n_jobs, backend='loky')(
+        joblib.delayed(_minimize_from_starting_point)(objective, x0, args, method, options)
+        for x0 in starting_points)
+
+    for result, x0 in zip(results, starting_points):
+        result.x0 = np.array(x0)
+
+    return sorted(results, key=lambda result: result.fun)
 
 
 def calculate_closure_age_simple(time, temp, resetting_temp):

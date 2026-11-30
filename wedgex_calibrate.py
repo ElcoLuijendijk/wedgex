@@ -31,6 +31,7 @@ import pandas as pd
 import sklearn.metrics
 
 import scipy.optimize
+import scipy.stats
 
 import astropy.units as u
 
@@ -251,8 +252,23 @@ limit_params = True
 xtol = 1e-8
 ftol = 1e-8
 
-# max number of iterations
-maxiter = 100
+# max number of iterations. a calibration with five parameters typically needs several hundred iterations to converge
+maxiter = 1000
+
+# number of starting points for the calibration. the first starting point uses the values in params,
+# the others are drawn by latin hypercube sampling within the ranges in starting_value_ranges
+n_starting_points = 8
+
+# number of calibrations that are run in parallel
+n_jobs = 4
+
+# range of starting values for each parameter, in the same units as params (m/yr for velocities)
+starting_value_ranges = {'convergence': [5e-3, 3e-2], 'conv_part': [0.1, 0.9], 'deform_part': [0.1, 0.9],
+                         'vxa': [0.0, 1e-4], 'vya': [0.0, 1e-4], 'vc': [-1e-2, 0.0], 'vd': [-1e-2, 0.0],
+                         'alpha': [0.01, 0.1], 'beta': [-0.3, -0.05]}
+
+# seed for the random generator, so that the starting points can be reproduced
+random_seed = 1
 
 
 # ## Set up initial particle positions and timesteps
@@ -359,10 +375,24 @@ print('starting optimization, this may take a while, especially in combination w
 #opt_results = scipy.optimize.fmin(wedgex_model_functions.compare_modelled_and_measured_ages, 
 #                                  params_, args=args, 
 #                                  maxiter=maxiter, xtol=xtol, ftol=ftol, full_output=True)
-opt_options = {"full_output": True, "maxiter": maxiter}
+opt_options = {"maxiter": maxiter}
 
-opt_results = scipy.optimize.minimize(wedgex_model_functions.compare_modelled_and_measured_ages, 
-                                      params_, args=args, method=opt_method, options=opt_options)
+# starting points: the values in params, followed by points drawn by latin hypercube sampling
+starting_points = [params_]
+if n_starting_points > 1:
+    sampler = scipy.stats.qmc.LatinHypercube(d=len(params_to_change), seed=random_seed)
+    lower = [starting_value_ranges[p][0] for p in params_to_change]
+    upper = [starting_value_ranges[p][1] for p in params_to_change]
+    starting_points += list(scipy.stats.qmc.scale(sampler.random(n_starting_points - 1), lower, upper))
+
+print('running %i calibrations, %i in parallel' % (len(starting_points), n_jobs))
+
+all_opt_results = wedgex_model_functions.calibrate_from_multiple_starting_points(
+    wedgex_model_functions.compare_modelled_and_measured_ages, starting_points, args,
+    method=opt_method, options=opt_options, n_jobs=n_jobs)
+
+# continue with the best calibration
+opt_results = all_opt_results[0]
 
 print('done optimizing')
 
@@ -393,10 +423,33 @@ dfr["model_error"] = model_errors
 
 today = datetime.datetime.now()
 today_str = '%i-%i-%i' % (today.day, today.month, today.year)
-fn = f"data/calibrated_parameters_{len(model_errors)}_tries_{today_str}.csv"
+fn = f"data/calibrated_parameters_{model_run_name}_{calibration_metric}_{today_str}.csv"
 dfr.to_csv(fn, index_label="calibrated_parameter")
 
 dfr
+
+
+# ## Save the results of all starting points
+# 
+# The table shows the starting values, the calibrated values and the model error for each starting point, sorted from the best to the worst fit. Similar calibrated values for different starting points indicate that the optimum does not depend on the starting values.
+
+# In[ ]:
+
+
+rows = []
+for i, r in enumerate(all_opt_results):
+    row = {'rank': i + 1, 'model_error': r.fun, 'n_evaluations': r.nfev, 'success': r.success}
+    for j, p in enumerate(params_to_change):
+        row['start_' + p] = r.x0[j]
+        row['calibrated_' + p] = r.x[j]
+    rows.append(row)
+
+df_starts = pd.DataFrame(rows)
+
+fn_starts = f"data/calibrated_parameters_{model_run_name}_{calibration_metric}_{today_str}_all_starting_points.csv"
+df_starts.to_csv(fn_starts, index=False)
+
+df_starts
 
 
 # ## Save input data as pickle file
@@ -404,7 +457,7 @@ dfr
 # In[ ]:
 
 
-fnp = f"data/calibrated_parameters_{len(model_errors)}_tries_{today_str}.pck"
+fnp = f"data/calibrated_parameters_{model_run_name}_{calibration_metric}_{today_str}.pck"
 fout = open(fnp, "wb")
 pickle.dump(args, fout)
 fout.close()
