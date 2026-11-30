@@ -51,15 +51,38 @@ This example is also included as a python script: [minimal_example.py](minimal_e
 * Download the zip file or [clone](https://docs.github.com/en/github/creating-cloning-and-archiving-repositories/cloning-a-repository) the repository.
 * Unzip the file, navigate to the directory and run the minimal example or one of the [Jupyter](https://jupyter.org/) notebooks.
 
+Run the scripts and notebooks from the main wedgex directory, because the Python modules are imported from the [lib](lib) directory.
+
 
 ## Required Python modules
 
-Wedgex requires the following Python modules:
-[numpy](https://numpy.org/), [matplotlib](https://matplotlib.org/), [pandas](https://pandas.pydata.org/), [scipy](https://www.scipy.org/) and [scikit-learn](https://scikit-learn.org)
+The minimal example only requires [numpy](https://numpy.org/) and [matplotlib](https://matplotlib.org/).
 
-In addition [Jupyter](https://jupyter.org/) needs to be installed to be able to run the notebooks.
+The notebooks require in addition [pandas](https://pandas.pydata.org/), [scipy](https://www.scipy.org/), [scikit-learn](https://scikit-learn.org), [astropy](https://www.astropy.org/) and [shapely](https://shapely.readthedocs.io), and [Jupyter](https://jupyter.org/) to run the notebooks. The colormap package [cmcrameri](https://pypi.org/project/cmcrameri/) is optional.
 
-Note that all of these modules and Jupyter are included in a Python distribution such as [Anaconda](https://www.anaconda.com/distribution/)
+The numerical heat flow model ([lib/heat_flow_model.py](lib/heat_flow_model.py)), which is used to calculate the temperature field of the wedge in the main notebook, requires [FiPy](https://www.ctcms.nist.gov/fipy/) and the mesh generator [Gmsh](https://gmsh.info/).
+
+
+## Installing the heat flow model
+
+The easiest way to install all modules including FiPy and Gmsh is to create a new [conda](https://conda-forge.org/download/) environment using the environment file [fipy_environment/wedgex-environment.yml](fipy_environment/wedgex-environment.yml). Navigate to the wedgex directory in a terminal and type:
+
+````bash
+conda env create -f fipy_environment/wedgex-environment.yml
+conda activate fipy-wedgex
+````
+
+Then start Jupyter in this environment and open the notebook [wedgex.ipynb](wedgex.ipynb):
+
+````bash
+jupyter notebook wedgex.ipynb
+````
+
+Note the following:
+
+* FiPy runs Gmsh as a separate program and uses the first `gmsh` that it finds on your system path. Always activate the environment before starting Jupyter, otherwise FiPy may use an older Gmsh version that is installed elsewhere on your computer. You can check which version is used by typing `gmsh --version` in the activated environment.
+* On macOS the operating system may block Gmsh the first time it runs, because it is not signed by a registered Apple developer. FiPy then reports the misleading error `Gmsh version must be >= 2.0`. To solve this, open System Settings, go to Privacy & Security, click Allow Anyway next to the message about gmsh, and run `gmsh --version` once in a terminal.
+* The file [fipy_environment/scipy-environment.yml](fipy_environment/scipy-environment.yml) contains only the dependencies of FiPy itself, without FiPy and the other modules used by wedgex.
 
 ## Additional notebooks
 

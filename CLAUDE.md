@@ -15,7 +15,7 @@ There is no build system, package config or test suite. Everything is run from t
 - Model validation (analytical vs numerical particle tracking, error of the simplified solution): `model_validation/wedgex_validation.ipynb`. This is the closest thing to a test.
 - Minimal example, needs only numpy and matplotlib (no FiPy or gmsh): `python minimal_example.py`.
 
-Dependencies: numpy, scipy, pandas, matplotlib, scikit-learn, astropy (units), shapely, plus FiPy and gmsh for the numerical heat flow model (`conda create --name fipy --channel conda-forge fipy` then `pip install gmsh`, see the docstring of `lib/heat_flow_model.py`). `cmcrameri` is optional for colormaps. `lib/heat_flow_model.py` raises ImportError at import time if FiPy is missing, and `lib/wedgex_model_functions.py` imports it unconditionally.
+Dependencies: numpy, scipy, pandas, matplotlib, scikit-learn, astropy (units), shapely, plus FiPy and gmsh for the numerical heat flow model. The full environment is `fipy_environment/wedgex-environment.yml` (`conda env create -f fipy_environment/wedgex-environment.yml`, env name `fipy-wedgex`). FiPy calls the first `gmsh` on PATH and an old Gmsh 3.0.5 in `/usr/local/bin` produces no mesh cells, so when running outside an activated env put the env's `bin` directory (`$(conda info --base)/envs/fipy-wedgex/bin`) first on PATH (e.g. for `jupyter nbconvert --execute`). `cmcrameri` is optional for colormaps. `lib/heat_flow_model.py` raises ImportError at import time if FiPy is missing, and `lib/wedgex_model_functions.py` imports it unconditionally.
 
 ## Architecture
 
