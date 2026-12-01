@@ -444,7 +444,8 @@ def compare_modelled_and_measured_ages(params, params_to_change, limit_params, t
                                        resetting_temperatures,
                                        return_all=False,
                                        verbose=True,
-                                       fixed_params=None):
+                                       fixed_params=None,
+                                       param_bounds=None):
     """
     Calculate particle trajectories and cooling ages and compare these to measured ages
 
@@ -490,13 +491,17 @@ def compare_modelled_and_measured_ages(params, params_to_change, limit_params, t
     metric_to_return : string
         option for the error metric to return. 'all' for ME, MAE, R2,
         or 'MAE' for the mean absolute error, 'R2' for the coefficient of determination, 'RMSE' for root mean squared error
+    thermal_history_model : string
+        model for the temperature of the samples. 'numerical' for the steady-state two-dimensional heat flow model, which requires FiPy and Gmsh, '1d_advection' for a one-dimensional steady-state geotherm with vertical advection by erosion in each column (lib/geotherm_1d.py), or 'fixed_gradient' for a constant geothermal gradient
     return_all : boolean
         full output, containing the following variables: (y0_samples, x_samples, y_samples,
         resetting_temperatures_samples, d_samples, data, prediction, ME, MAE, R2)
     verbose : boolean
         more extensive screen output
     fixed_params : dict, optional
-        values for the partitioning factors conv_part and deform_part when these are not in params_to_change, for instance {'deform_part': 1.0} for a model experiment with transport along the basal detachment only. Note that deform_part is the share of the convergence of the wedge that is taken up by transport along the basal detachment.
+        values for the total convergence rate (m/yr) and the partitioning factors conv_part and deform_part when these are not in params_to_change, for instance {'deform_part': 1.0} for a model experiment with transport along the basal detachment only. Note that deform_part is the share of the convergence of the wedge that is taken up by transport along the basal detachment.
+    param_bounds : dict, optional
+        lower and upper limits of calibrated parameters, for instance {'convergence': [0.0, 0.025]} in m/yr. Parameter values outside these limits return a very large model error that increases with the distance to the limit, so that the calibration stays within the limits. Only used when return_all is False.
 
     Returns
     -------
@@ -511,8 +516,26 @@ def compare_modelled_and_measured_ages(params, params_to_change, limit_params, t
     if fixed_params is None:
         fixed_params = {}
 
-    if 'convergence' in params_to_change:
-        conv = params[params_to_change.index('convergence')] * u.m / u.year
+    # return a very large model error for parameter values outside the limits, without running the model
+    if param_bounds is not None and return_all is False:
+        penalty = 0.0
+        for name, (lower, upper) in param_bounds.items():
+            if name in params_to_change:
+                value = params[params_to_change.index(name)]
+                excess = max(lower - value, value - upper, 0.0)
+                if excess > 0:
+                    penalty += 1.0 + excess / (upper - lower)
+        if penalty > 0:
+            if verbose is True:
+                print('parameter values outside the limits: ', params)
+            return 1e12 * penalty
+
+    if 'convergence' in params_to_change or 'convergence' in fixed_params:
+        # the total convergence rate is either calibrated or fixed at a value given in fixed_params (m/yr), for instance the geodetic convergence rate
+        if 'convergence' in params_to_change:
+            conv = params[params_to_change.index('convergence')] * u.m / u.year
+        else:
+            conv = fixed_params['convergence'] * u.m / u.year
 
         # the partitioning factors are either calibrated or fixed at a value given in fixed_params, for model
         # experiments with transport along the detachment only (deform_part = 1) or compression only (deform_part = 0)
@@ -623,6 +646,14 @@ def compare_modelled_and_measured_ages(params, params_to_change, limit_params, t
     # get temp history of samples
     if thermal_history_model == 'numerical':
         T_history_samples = interpolate_thermal_history(x_samples, y_samples, Tx, Ty, T)
+    elif thermal_history_model == '1d_advection':
+        # one-dimensional steady-state geotherm with vertical advection for each column, which does not require FiPy
+        import lib.geotherm_1d as geotherm_1d
+        T_ = geotherm_1d.wedge_temperature(x_samples.to(u.m).value, y_samples.to(u.m).value,
+                                           alpha, beta, L_, vc_, vd_, vxa_, vya_,
+                                           surface_temperature_sea_lvl.value, lapse_rate.value, lab_temp.value,
+                                           Ly_, K.value, rho.value, c.value, H0.value, e_folding_depth)
+        T_history_samples = T_ * u.deg_C
     else:
         n_samples = len(x_samples)
 

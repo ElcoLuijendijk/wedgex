@@ -272,6 +272,12 @@ starting_value_ranges = {'convergence': [5e-3, 3e-2], 'conv_part': [0.1, 0.9], '
                          'vxa': [0.0, 1e-4], 'vya': [0.0, 1e-4], 'vc': [-1e-2, 0.0], 'vd': [-1e-2, 0.0],
                          'alpha': [0.01, 0.1], 'beta': [-0.3, -0.05]}
 
+# lower and upper limits of the calibrated parameters. the upper limit of the total convergence rate (m/yr) excludes
+# solutions with unrealistically fast underthrusting of the lower plate. it is set above the geodetic convergence rates
+# of about 17 to 21 mm/yr across the Himalayas and can be changed with the environment variable WEDGEX_MAX_CONVERGENCE
+max_convergence = float(os.environ.get('WEDGEX_MAX_CONVERGENCE', 25e-3))
+parameter_bounds = {'convergence': [0.0, max_convergence], 'conv_part': [0.0, 1.0], 'deform_part': [0.0, 1.0]}
+
 # seed for the random generator, so that the starting points can be reproduced
 random_seed = 1
 
@@ -311,7 +317,7 @@ print('cross-section: %s, data file: %s, alpha = %0.3f, beta = %0.3f, L = %s' % 
 
 # ## Model experiments and sensitivity tests
 # 
-# Model experiments in which the share of transport along the basal detachment (deform_part) is fixed instead of calibrated: detachment_only (deform_part = 1, no internal deformation) and compression_only (deform_part = 0, no transport along the detachment). The experiment is selected with the environment variable WEDGEX_EXPERIMENT, the default is full, in which deform_part is calibrated. For a sensitivity test of the thermal model the heat production at the surface (W m-3) can be changed with the environment variable WEDGEX_HEAT_PRODUCTION. The experiment and the heat production are added to the name of the output files.
+# Model experiments in which the share of transport along the basal detachment (deform_part) is fixed instead of calibrated: detachment_only (deform_part = 1, no internal deformation) and compression_only (deform_part = 0, no transport along the detachment). The experiment is selected with the environment variable WEDGEX_EXPERIMENT, the default is full, in which deform_part is calibrated. For a sensitivity test of the thermal model the heat production at the surface (W m-3) can be changed with the environment variable WEDGEX_HEAT_PRODUCTION. The total convergence rate can be fixed instead of calibrated with the environment variable WEDGEX_FIXED_CONVERGENCE (m/yr), for instance to test whether the thermochronometer ages are consistent with geodetic convergence rates. The experiment, the heat production and the fixed convergence rate are added to the name of the output files.
 
 # In[ ]:
 
@@ -324,6 +330,10 @@ experiment_settings = {'full': {},
                        'compression_only': {'deform_part': 0.0}}
 fixed_params = experiment_settings[experiment]
 
+# optional fixed total convergence rate (m/yr), for instance the geodetic convergence rate, set with the environment variable WEDGEX_FIXED_CONVERGENCE
+if 'WEDGEX_FIXED_CONVERGENCE' in os.environ:
+    fixed_params = dict(fixed_params, convergence=float(os.environ['WEDGEX_FIXED_CONVERGENCE']))
+
 # remove the fixed parameters from the parameters that are calibrated
 calibrated = [i for i, p in enumerate(params_to_change) if p not in fixed_params]
 params_to_change = [params_to_change[i] for i in calibrated]
@@ -331,6 +341,8 @@ params = [params[i] for i in calibrated]
 
 if experiment != 'full':
     model_run_name = '%s_%s' % (model_run_name, experiment)
+if 'convergence' in fixed_params:
+    model_run_name = '%s_C_%0.1fmm' % (model_run_name, fixed_params['convergence'] * 1e3)
 
 # optional change of the heat production at the surface for a sensitivity test of the thermal model
 if 'WEDGEX_HEAT_PRODUCTION' in os.environ:
@@ -435,7 +447,7 @@ args = (params_to_change, limit_params, t, x0_samples, alpha, beta, L, vc, vd, v
         thermal_history_model, Ly, Lxmin, cellsize_wedge_top, cellsize_wedge_bottom, cellsize_footwall, 
         lab_temp, K, rho, c, H0, e_folding_depth, v_downgoing, thermochron_model, thermochron_systems, thermochron_system_samples,
         resetting_temperatures,
-        False, True, fixed_params)
+        False, True, fixed_params, parameter_bounds)
 
 # test run
 #init_results = wedgex_model_functions.compare_modelled_and_measured_ages(params_, *args)
@@ -458,6 +470,12 @@ if n_starting_points > 1:
     lower = [starting_value_ranges[p][0] for p in params_to_change]
     upper = [starting_value_ranges[p][1] for p in params_to_change]
     starting_points += list(scipy.stats.qmc.scale(sampler.random(n_starting_points - 1), lower, upper))
+
+# make sure that all starting points are within the parameter limits
+lower_bounds = [parameter_bounds[p][0] if p in parameter_bounds else -np.inf for p in params_to_change]
+upper_bounds = [parameter_bounds[p][1] if p in parameter_bounds else np.inf for p in params_to_change]
+starting_points = [np.clip(sp, lower_bounds, upper_bounds) for sp in starting_points]
+print('parameter limits: %s' % parameter_bounds)
 
 print('running %i calibrations, %i in parallel' % (len(starting_points), n_jobs))
 

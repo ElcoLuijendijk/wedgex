@@ -18,6 +18,7 @@ import sys
 import joblib
 import numpy as np
 import pandas as pd
+import cmcrameri.cm
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as pl
@@ -76,8 +77,10 @@ def main():
         parameter_sets.append([values[p] for p in params_to_change])
 
     print('calculating the model error for %i parameter combinations, %i in parallel' % (len(grid), n_jobs))
+    # the map covers values outside the parameter limits of the calibration, so the limits are not applied here
+    args = ns['args'][:-1] + (None,)
     errors = joblib.Parallel(n_jobs=n_jobs, backend='loky')(
-        joblib.delayed(model_error)(p, ns['args']) for p in parameter_sets)
+        joblib.delayed(model_error)(p, args) for p in parameter_sets)
 
     df = pd.DataFrame(grid, columns=['deform_part', 'convergence'])
     df['model_error'] = errors
@@ -89,7 +92,7 @@ def main():
     z = df.pivot(index='convergence', columns='deform_part', values='model_error')
     fig, ax = pl.subplots(1, 1, figsize=(5, 4))
     relative = z.values / np.nanmin(z.values)
-    cf = ax.pcolormesh(z.columns, z.index * 1e3, relative, shading='nearest', cmap='viridis',
+    cf = ax.pcolormesh(z.columns, z.index * 1e3, relative, shading='nearest', cmap='cmc.lapaz',
                        norm=matplotlib.colors.LogNorm(vmin=1.0, vmax=max(2.0, np.nanpercentile(relative, 90))))
     ax.contour(z.columns, z.index * 1e3, relative, levels=[1.05, 1.1, 1.25], colors='white', linewidths=0.8)
     ax.plot(best['deform_part'], best['convergence'] * 1e3, marker='*', color='red', markersize=12, ls='none',
