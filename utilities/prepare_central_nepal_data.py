@@ -3,7 +3,7 @@ Prepare the thermochronology data of the central Nepal cross-section for wedgex.
 
 The script reproduces all steps from the source data to the model input:
 
-1. Read the thermochronology data of central Nepal from the spreadsheet with data compiled for McQuarrie and Ehlers (2017, GSA Memoir 213, Fig. 5C), digitized from the original publications by a student assistant. Only samples listed under Central Nepal Samples are used, which excludes samples further west outside the swath between 84 and 85.7 E. Samples without coordinates are excluded as well. The result is written to thermochron_data_central_nepal.csv.
+1. Read the compilation of thermochronology data of central Nepal in data/source/thermochron_compilation_central_nepal.csv. This file contains all samples of the spreadsheet with data compiled for McQuarrie and Ehlers (2017, GSA Memoir 213, Fig. 5C), digitized from the original publications by a student assistant, with corrected references and the MAr sample HT-11 of Herman et al. (2010, Table 1), which is missing in the spreadsheet. The column note lists all changes to the spreadsheet. The compilation can be regenerated from the spreadsheet with the option --from-spreadsheet. Only samples listed under Central Nepal Samples are used, which excludes samples further west outside the swath between 84 and 85.7 E. Samples without coordinates are excluded as well. The result is written to thermochron_data_central_nepal.csv.
 
 2. Download the GEM Global Active Faults Database and extract the trace of the Main Frontal Thrust in central Nepal. Two reverse fault segments of the HimaTibetMap compilation cover the swath of the data and are joined into one trace, which is written to mft_central_nepal.geojson.
 
@@ -13,9 +13,9 @@ Run from the main wedgex directory:
 
 python utilities/prepare_central_nepal_data.py
 
-Optional arguments: --spreadsheet with the path of the spreadsheet, --output-dir with the directory for the output files (default data), and --skip-download to reuse an existing mft_central_nepal.geojson in the output directory instead of downloading the fault database.
+Optional arguments: --from-spreadsheet to regenerate the compilation from the spreadsheet (which is not part of the repository), --spreadsheet with the path of the spreadsheet, --output-dir with the directory for the output files (default data), and --skip-download to reuse an existing mft_central_nepal.geojson in the output directory instead of downloading the fault database.
 
-Requires pandas, openpyxl, pyproj and shapely.
+Requires pandas, pyproj and shapely, and openpyxl for the option --from-spreadsheet.
 """
 
 import argparse
@@ -30,6 +30,20 @@ from shapely.geometry import LineString, Point
 
 default_spreadsheet = 'manuscript/thermochron_data/Thermodata_base .xlsx'
 sheet_name = 'D_C_Central_Nepal'
+compilation_file = 'data/source/thermochron_compilation_central_nepal.csv'
+
+# references in the spreadsheet and the corrected references used in the compilation
+reference_corrections = {'Hermann_2010(Journal_of_Geophysical_Research)': 'Herman et al. (2010), J. Geophys. Res. 115',
+                         'Cross_2014(PhD_Thesis)': 'Cross (2014), M.S. thesis, University of Arizona'}
+
+# samples that are listed in the original publications but are missing in the spreadsheet
+missing_samples = [{'group': 'Central Nepal Samples', 'sample': 'HT-11', 'longitude': 85.049, 'latitude': 27.472,
+                    'age_Ma': 20.8, 'age_error_1s_Ma': 0.1, 'system': 'MAr',
+                    'reference': 'Herman et al. (2010), J. Geophys. Res. 115',
+                    'note': 'missing in the spreadsheet, added from Herman et al. (2010) Table 1, no elevation reported'}]
+
+compilation_columns = ['group', 'sample', 'unit', 'lithology', 'longitude', 'latitude', 'elevation_m', 'age_Ma',
+                       'age_error_1s_Ma', 'system', 'reference', 'note']
 
 gem_url = ('https://raw.githubusercontent.com/GEMScienceTools/gem-global-active-faults/master/geojson/'
            'gem_active_faults_harmonized.geojson')
@@ -45,11 +59,11 @@ output_columns = ['figure', 'cross-section_name', 'id', 'sample', 'unit', 'litho
                   'age_error_mean_1s', 'age_error_2s_plus', 'age_error_2s_minus', 'system', 'reference']
 
 
-def read_spreadsheet(spreadsheet):
+def spreadsheet_to_compilation(spreadsheet):
     """
-    Read the central Nepal samples from the spreadsheet and return them in the column format used by wedgex.
+    Read all samples from the spreadsheet and return a table with one row per sample, with corrected references and the samples that are missing in the spreadsheet.
 
-    The sheet contains blocks of samples for each thermochronometer, with sub headers that indicate whether the samples belong to the central Nepal swath or are other samples. The sub headers are tracked to select only the central Nepal samples.
+    The sheet contains blocks of samples for each thermochronometer, with sub headers that indicate whether the samples belong to the central Nepal swath or are other samples. The sub headers are tracked and stored in the column group.
     """
 
     raw = pd.read_excel(spreadsheet, sheet_name=sheet_name, header=None)
@@ -65,20 +79,39 @@ def read_spreadsheet(spreadsheet):
             elif isinstance(label, str) and label.startswith('Diagramm'):
                 group = 'Central Nepal Samples'
             continue
-        records.append({'figure': 'McQuarrie and Ehlers 2017, Fig. 5C', 'cross-section_name': 'Central Nepal',
-                        'group': group, 'sample': row[0], 'unit': row[1], 'lithology': row[2],
-                        'longitude': row[3], 'latitude': row[4], 'elevation': row[5], 'age': age,
-                        'age_error_1s': row[7], 'system': str(row[8]).strip(), 'reference': row[9]})
+        reference = row[9] if isinstance(row[9], str) else ''
+        note = ''
+        if reference in reference_corrections:
+            note = 'reference corrected, spreadsheet: %s' % reference
+            reference = reference_corrections[reference]
+        records.append({'group': group, 'sample': str(row[0]).strip(),
+                        'unit': row[1].strip() if isinstance(row[1], str) else None,
+                        'lithology': row[2].strip() if isinstance(row[2], str) else None,
+                        'longitude': row[3], 'latitude': row[4], 'elevation_m': row[5], 'age_Ma': age,
+                        'age_error_1s_Ma': row[7], 'system': str(row[8]).strip(), 'reference': reference,
+                        'note': note})
 
-    d = pd.DataFrame(records)
-    for column in ['longitude', 'latitude', 'elevation', 'age_error_1s']:
+    d = pd.concat([pd.DataFrame(records), pd.DataFrame(missing_samples)], ignore_index=True)
+    for column in ['longitude', 'latitude', 'elevation_m', 'age_error_1s_Ma']:
         d[column] = pd.to_numeric(d[column], errors='coerce')
 
-    # correct the spelling of the author name in the reference column
-    d['reference'] = d['reference'].astype(str).str.replace('Hermann_2010', 'Herman_2010')
+    return d[compilation_columns]
 
-    keep = (d['group'] == 'Central Nepal Samples') & d['longitude'].notna()
-    d = d.loc[keep].drop(columns='group')
+
+def read_compilation(fn):
+    """
+    Read the central Nepal samples from the compilation and return them in the column format used by wedgex.
+    """
+
+    c = pd.read_csv(fn)
+    keep = (c['group'] == 'Central Nepal Samples') & c['longitude'].notna()
+    c = c.loc[keep]
+
+    d = pd.DataFrame({'figure': 'McQuarrie and Ehlers 2017, Fig. 5C', 'cross-section_name': 'Central Nepal',
+                      'sample': c['sample'], 'unit': c['unit'], 'lithology': c['lithology'],
+                      'longitude': c['longitude'], 'latitude': c['latitude'], 'elevation': c['elevation_m'],
+                      'age': c['age_Ma'], 'age_error_1s': c['age_error_1s_Ma'], 'system': c['system'],
+                      'reference': c['reference']})
     for column in output_columns:
         if column not in d.columns:
             d[column] = None
@@ -149,6 +182,7 @@ def project_samples(d, mft_file):
 
 def main():
     parser = argparse.ArgumentParser(description='Prepare the central Nepal thermochronology data for wedgex')
+    parser.add_argument('--from-spreadsheet', action='store_true')
     parser.add_argument('--spreadsheet', default=default_spreadsheet)
     parser.add_argument('--output-dir', default='data')
     parser.add_argument('--skip-download', action='store_true')
@@ -158,8 +192,13 @@ def main():
     mft_file = os.path.join(arguments.output_dir, 'mft_central_nepal.geojson')
     projected_file = os.path.join(arguments.output_dir, 'thermochron_data_central_nepal_projected.csv')
 
-    print('step 1: reading samples from %s' % arguments.spreadsheet)
-    d = read_spreadsheet(arguments.spreadsheet)
+    if arguments.from_spreadsheet:
+        print('step 0: writing the compilation of all samples in %s to %s' % (arguments.spreadsheet, compilation_file))
+        os.makedirs(os.path.dirname(compilation_file), exist_ok=True)
+        spreadsheet_to_compilation(arguments.spreadsheet).to_csv(compilation_file, index=False)
+
+    print('step 1: reading samples from %s' % compilation_file)
+    d = read_compilation(compilation_file)
     d.to_csv(data_file, index=False)
     print('written %i samples to %s' % (len(d), data_file))
 
