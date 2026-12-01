@@ -443,7 +443,8 @@ def compare_modelled_and_measured_ages(params, params_to_change, limit_params, t
                                        thermochron_model, thermochron_systems, thermochron_system_samples,
                                        resetting_temperatures,
                                        return_all=False,
-                                       verbose=True):
+                                       verbose=True,
+                                       fixed_params=None):
     """
     Calculate particle trajectories and cooling ages and compare these to measured ages
 
@@ -494,6 +495,8 @@ def compare_modelled_and_measured_ages(params, params_to_change, limit_params, t
         resetting_temperatures_samples, d_samples, data, prediction, ME, MAE, R2)
     verbose : boolean
         more extensive screen output
+    fixed_params : dict, optional
+        values for the partitioning factors conv_part and deform_part when these are not in params_to_change, for instance {'deform_part': 1.0} for a model experiment with transport along the basal detachment only. Note that deform_part is the share of the convergence of the wedge that is taken up by transport along the basal detachment.
 
     Returns
     -------
@@ -505,10 +508,22 @@ def compare_modelled_and_measured_ages(params, params_to_change, limit_params, t
 
     # vc, vd, vxa, vya = params
 
+    if fixed_params is None:
+        fixed_params = {}
+
     if 'convergence' in params_to_change:
         conv = params[params_to_change.index('convergence')] * u.m / u.year
-        conv_part = params[params_to_change.index('conv_part')]
-        def_part = params[params_to_change.index('deform_part')]
+
+        # the partitioning factors are either calibrated or fixed at a value given in fixed_params, for model
+        # experiments with transport along the detachment only (deform_part = 1) or compression only (deform_part = 0)
+        if 'conv_part' in params_to_change:
+            conv_part = params[params_to_change.index('conv_part')]
+        else:
+            conv_part = fixed_params['conv_part']
+        if 'deform_part' in params_to_change:
+            def_part = params[params_to_change.index('deform_part')]
+        else:
+            def_part = fixed_params['deform_part']
 
         v_downgoing = conv * conv_part
         v_wedge = - (1.0 - conv_part) * conv
@@ -666,12 +681,20 @@ def compare_modelled_and_measured_ages(params, params_to_change, limit_params, t
             else:
                 pass
 
+    # samples for which the modelled temperature history does not reach the closure temperature are not reset in the
+    # model. their modelled age is set to the maximum modelled time, which is a lower limit of their age. without this,
+    # these samples would be left out of the model error, and the calibration could improve the model fit by
+    # producing temperatures that are too low to reset the samples
+    not_reset = np.isnan(modelled_ages) & (np.isnan(measured_ages) == False)
+    modelled_ages[not_reset] = np.max(np.abs(t))
+
     if verbose is True:
         ma = modelled_ages[np.isnan(modelled_ages) == False]
         print("modelled ages, min., mean, max.: ",
               ma.min(),
               ma.mean(),
               ma.max())
+        print("samples that are not reset in the model: %i" % np.sum(not_reset))
 
     data = measured_ages
     prediction = modelled_ages

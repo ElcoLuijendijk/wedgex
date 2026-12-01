@@ -309,6 +309,38 @@ model_run_name = xsection
 print('cross-section: %s, data file: %s, alpha = %0.3f, beta = %0.3f, L = %s' % (xsection, thermochron_data_file, alpha, beta, L))
 
 
+# ## Model experiments and sensitivity tests
+# 
+# Model experiments in which the share of transport along the basal detachment (deform_part) is fixed instead of calibrated: detachment_only (deform_part = 1, no internal deformation) and compression_only (deform_part = 0, no transport along the detachment). The experiment is selected with the environment variable WEDGEX_EXPERIMENT, the default is full, in which deform_part is calibrated. For a sensitivity test of the thermal model the heat production at the surface (W m-3) can be changed with the environment variable WEDGEX_HEAT_PRODUCTION. The experiment and the heat production are added to the name of the output files.
+
+# In[ ]:
+
+
+experiment = os.environ.get('WEDGEX_EXPERIMENT', 'full')
+
+# parameters that are fixed in each model experiment
+experiment_settings = {'full': {},
+                       'detachment_only': {'deform_part': 1.0},
+                       'compression_only': {'deform_part': 0.0}}
+fixed_params = experiment_settings[experiment]
+
+# remove the fixed parameters from the parameters that are calibrated
+calibrated = [i for i, p in enumerate(params_to_change) if p not in fixed_params]
+params_to_change = [params_to_change[i] for i in calibrated]
+params = [params[i] for i in calibrated]
+
+if experiment != 'full':
+    model_run_name = '%s_%s' % (model_run_name, experiment)
+
+# optional change of the heat production at the surface for a sensitivity test of the thermal model
+if 'WEDGEX_HEAT_PRODUCTION' in os.environ:
+    H0 = float(os.environ['WEDGEX_HEAT_PRODUCTION']) * u.W / u.m**3
+    model_run_name = '%s_H0_%0.2e' % (model_run_name, H0.value)
+
+print('experiment: %s, fixed parameters: %s, calibrated parameters: %s' % (experiment, fixed_params, params_to_change))
+print('heat production at the surface: %s, run name: %s' % (H0, model_run_name))
+
+
 # ## Set up initial particle positions and timesteps
 
 # In[7]:
@@ -402,7 +434,8 @@ args = (params_to_change, limit_params, t, x0_samples, alpha, beta, L, vc, vd, v
         calibration_metric, 
         thermal_history_model, Ly, Lxmin, cellsize_wedge_top, cellsize_wedge_bottom, cellsize_footwall, 
         lab_temp, K, rho, c, H0, e_folding_depth, v_downgoing, thermochron_model, thermochron_systems, thermochron_system_samples,
-        resetting_temperatures)
+        resetting_temperatures,
+        False, True, fixed_params)
 
 # test run
 #init_results = wedgex_model_functions.compare_modelled_and_measured_ages(params_, *args)
