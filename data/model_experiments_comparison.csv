@@ -1,0 +1,13 @@
+cross_section,metric,experiment,n_ages,n_parameters,model_error,AIC,BIC,result_file,delta_AIC,delta_BIC
+kuru_chu,RMSE,full,46,5,2076678.1059906546,77.2307988409299,86.37400582337538,data/calibrated_parameters_kuru_chu_RMSE_30-11-2026.csv,0.0,0.0
+kuru_chu,RMSE,detachment_only,46,4,2583370.9971350012,95.31675233968353,102.6313179256399,data/calibrated_parameters_kuru_chu_detachment_only_RMSE_30-11-2026.csv,18.085953498753625,16.25731210226452
+kuru_chu,RMSE,compression_only,46,4,4420478.304961644,144.73480717049725,152.04937275645364,data/calibrated_parameters_kuru_chu_compression_only_RMSE_1-12-2026.csv,67.50400832956734,65.67536693307825
+kuru_chu,chisq,full,46,5,5777.2061133410325,5787.2061133410325,5796.349320323478,data/calibrated_parameters_kuru_chu_chisq_30-11-2026.csv,0.0,0.0
+kuru_chu,chisq,detachment_only,46,4,8130.882026997132,8138.882026997132,8146.196592583088,data/calibrated_parameters_kuru_chu_detachment_only_chisq_30-11-2026.csv,2351.6759136560995,2349.84727225961
+kuru_chu,chisq,compression_only,46,4,19447.722153956307,19455.722153956307,19463.036719542262,data/calibrated_parameters_kuru_chu_compression_only_chisq_1-12-2026.csv,13668.516040615275,13666.687399218783
+central_nepal,RMSE,full,120,5,1898759.994076043,163.8882492200432,177.82570793395342,data/calibrated_parameters_central_nepal_RMSE_1-12-2026.csv,0.0,0.0
+central_nepal,RMSE,detachment_only,120,4,3794569.025084631,328.0570017250784,339.2069686962066,data/calibrated_parameters_central_nepal_detachment_only_RMSE_1-12-2026.csv,164.1687525050352,161.3812607622532
+central_nepal,RMSE,compression_only,120,4,2756706.8366492074,251.36883012842787,262.5187970995561,data/calibrated_parameters_central_nepal_compression_only_RMSE_1-12-2026.csv,87.48058090838467,84.69308916560266
+central_nepal,chisq,full,120,5,15637.090409946535,15647.090409946535,15661.027868660445,data/calibrated_parameters_central_nepal_chisq_1-12-2026.csv,0.0,0.0
+central_nepal,chisq,detachment_only,120,4,59291.43294039018,59299.43294039018,59310.582907361306,data/calibrated_parameters_central_nepal_detachment_only_chisq_1-12-2026.csv,43652.342530443646,43649.55503870086
+central_nepal,chisq,compression_only,120,4,42662.85868723697,42670.85868723697,42682.0086542081,data/calibrated_parameters_central_nepal_compression_only_chisq_1-12-2026.csv,27023.768277290437,27020.980785547654
