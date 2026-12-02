@@ -19,7 +19,7 @@ Click the [Binder](https://mybinder.org/v2/gh/ElcoLuijendijk/wedgex/master?labpa
 
 ### as a web page, without installing anything:
 
-Open [web/index.html](web/index.html) in a browser, after downloading the repository or the two files in the directory [web](web). The page shows rock particle paths, temperature histories and the exhumation rate for a wedge with a constant geothermal gradient, and updates them instantly when you move the sliders. It uses the same analytical solution as wedgex, translated to JavaScript in [web/wedgex_model.js](web/wedgex_model.js), and works offline. It does not include the numerical heat flow model or thermochronometer ages; use the notebook for those.
+Open [web/index.html](web/index.html) in a browser, after downloading the repository or the three files in the directory [web](web). The page shows the conceptual model and rock particle paths, temperature histories and the exhumation rate for a wedge with a constant geothermal gradient, and updates them instantly when you move the sliders. It uses the same analytical solution as wedgex, translated to JavaScript in [web/wedgex_model.js](web/wedgex_model.js), and works offline. It does not include the numerical heat flow model or thermochronometer ages; use the notebook for those.
 
 ### with a Jupyter notebook:
 

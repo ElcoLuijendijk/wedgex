@@ -99,6 +99,11 @@
   }
   svg text { fill: var(--text-secondary); font-size: 12px; }
   svg .axis-title { fill: var(--text-primary); }
+  .concept { margin-top: 14px; max-width: 760px; }
+  .concept summary { font-weight: 600; font-size: 15px; cursor: pointer; }
+  .concept figure { margin: 8px 0 0; }
+  .concept img { width: 100%; height: auto; display: block; background: #ffffff; border: 1px solid var(--border); border-radius: 8px; }
+  .concept figcaption { color: var(--text-secondary); font-size: 13px; margin-top: 6px; }
   .notes { margin-top: 8px; max-width: 900px; color: var(--text-secondary); font-size: 13px; }
   .notes p { margin-bottom: 6px; }
   a { color: var(--line-single); }
@@ -109,6 +114,14 @@
 <main>
   <h1>wedgex: exhumation of an orogenic wedge</h1>
   <p class="lead">Rock particle paths in a wedge that is shortened by internal compression, transported along a basal detachment and grows by frontal and basal accretion. The paths come from the analytical solution of wedgex, with a constant geothermal gradient below the land surface. Move the sliders to see how the paths, temperature histories and exhumation rates change. Everything runs in your browser; nothing is installed or sent anywhere.</p>
+
+  <details class="concept" open>
+    <summary>Conceptual model</summary>
+    <figure>
+      <img src="wedgex_concept_figure.png" alt="Four sketches of the wedge: a) detachment transport, b) compression, c) frontal accretion, d) basal accretion, showing where material is added and removed and the velocities Vd, Vc, Vxa and Vya" loading="lazy">
+      <figcaption>The four processes of the model, with the material that is added to (blue) or removed from (yellow) the wedge. a) Transport of the whole wedge towards its tip along the basal detachment, with velocity Vd. b) Uniform internal compression, with velocity Vc at the back of the wedge. c) Frontal accretion, in which the wedge grows at its tip with velocity Vxa. d) Basal accretion, in which material is added to the base of the wedge with velocity Vya. In all cases erosion keeps the land surface in a steady state. The wedge has length L, a land surface with slope alpha and a basal detachment with dip beta. The sliders set these parameters; Vc and Vd follow from the convergence and the share of transport along the detachment.</figcaption>
+    </figure>
+  </details>
 
   <div class="layout">
     <section aria-label="Model parameters">
@@ -141,6 +154,7 @@
         <svg id="svg-section" viewBox="0 0 900 340" role="img" aria-label="Cross-section of the wedge with particle paths and isotherms"></svg>
         <div class="tooltip"></div>
         <p class="caption" id="caption-section"></p>
+        <p class="caption" id="selection-note"></p>
       </div>
       <div class="charts-row">
         <div class="chart" id="chart-temperature">
@@ -156,7 +170,7 @@
       </div>
 
       <div class="notes">
-        <p>Each particle ends at the land surface at the present day, at the distance where its path meets the surface. Time runs back from the present, and paths stop where the particle was outside the wedge: below the basal detachment (basal accretion) or beyond the back of the wedge. Temperature is the surface temperature, which decreases with elevation, plus the geothermal gradient times the depth below the land surface. This is the option <code>fixed_gradient</code> of wedgex. The full model in the notebook also has a numerical heat flow model and calculates thermochronometer ages, which are not included here.</p>
+        <p>Each particle ends at the land surface at the present day, at the distance where its path meets the surface. Time runs back from the present, and paths stop where the particle was outside the wedge: below the basal detachment (basal accretion) or beyond the back of the wedge. Temperature is the surface temperature, which decreases by 7 deg C per km of elevation, plus the geothermal gradient times the depth below the land surface. This is the option <code>fixed_gradient</code> of wedgex. The full model in the notebook also has a numerical heat flow model and calculates thermochronometer ages, which are not included here.</p>
         <p>The equations divide by the compression velocity, so at least 1 percent of the convergence has to be taken up by internal compression. The exhumation rate is the rate at which rocks at the land surface approach the surface at the present day: 2 (beta - alpha) vc x / L + (beta - alpha) vd + vya - alpha vxa, with alpha and beta the slopes of the land surface and the detachment, vc and vd the (negative) compression and detachment velocities, and vxa and vya the accretion velocities. A negative rate means burial.</p>
         <p>Model code and the full model: <a href="https://github.com/ElcoLuijendijk/wedgex">github.com/ElcoLuijendijk/wedgex</a>, doi <a href="https://doi.org/10.5281/zenodo.4571576">10.5281/zenodo.4571576</a>.</p>
       </div>
@@ -168,6 +182,10 @@
 <script>
 "use strict";
 
+// decrease of the surface temperature with elevation (deg C/km), the value of
+// the wedgex notebook, kept constant
+const LAPSE_RATE = 7.0;
+
 // default values, close to the calibration for the Kuru Chu section in Bhutan
 const DEFAULTS = {
   length: 200,
@@ -178,7 +196,6 @@ const DEFAULTS = {
   vxa: 0.0,
   vya: 0.01,
   surfaceTemperature: 24,
-  lapseRate: 7,
   gradient: 15,
   duration: 20,
   spacing: 10,
@@ -193,7 +210,6 @@ const CONTROLS = [
   ["controls-velocity", "vxa", "Frontal accretion (horizontal)", "mm/yr", 0, 3, 0.05, 2],
   ["controls-velocity", "vya", "Basal accretion (vertical)", "mm/yr", 0, 1, 0.005, 3],
   ["controls-temperature", "surfaceTemperature", "Surface temperature at sea level", "deg C", -10, 35, 1, 0],
-  ["controls-temperature", "lapseRate", "Decrease of surface temperature with elevation", "deg C/km", 0, 10, 0.5, 1],
   ["controls-temperature", "gradient", "Geothermal gradient", "deg C/km", 5, 60, 1, 0],
   ["controls-display", "duration", "Time span", "Myr", 1, 100, 1, 0],
   ["controls-display", "spacing", "Distance between particles", "km", 2, 50, 1, 0],
@@ -240,7 +256,7 @@ function modelParameters() {
   const vxa = values.vxa / 1e3;
   const vya = values.vya / 1e3;
   const surfaceTemperature = values.surfaceTemperature;
-  const lapseRate = -values.lapseRate / 1e3;
+  const lapseRate = -LAPSE_RATE / 1e3;
   const gradient = values.gradient / 1e3;
   return { L, alpha, beta, vc, vd, vxa, vya, surfaceTemperature, lapseRate, gradient };
 }
@@ -349,25 +365,53 @@ function particleColors(particles) {
   return particles.map((_, i) => rampColor(n > 1 ? i / (n - 1) : 0.5));
 }
 
-// nearest point tooltip, used by all charts
-function attachTooltip(svg, points, highlight) {
+// particle highlighted in both the cross-section and the temperature chart:
+// the particle under the mouse, or else the particle selected with a click
+const linked = { section: [], temperature: [], dots: [], hovered: null, selected: null };
+
+function applyHighlight() {
+  const active = linked.hovered !== null ? linked.hovered : linked.selected;
+  for (const nodes of [linked.section, linked.temperature, linked.dots]) {
+    nodes.forEach((node, i) => {
+      node.setAttribute("opacity", active === null || active === i ? 1 : 0.2);
+      if (node.tagName === "path") node.setAttribute("stroke-width", active === i ? 3.5 : 2);
+    });
+  }
+  const note = document.getElementById("selection-note");
+  if (linked.selected === null || !lastResult) {
+    note.textContent = "Click a path in the cross-section or the temperature chart to highlight the same particle in both.";
+  } else {
+    const x0 = lastResult.particles[linked.selected].x0 / 1e3;
+    note.textContent = `Selected: the particle that ends at ${x0.toFixed(0)} km from the tip. Click the path again or an empty spot to clear.`;
+  }
+}
+
+function nearestPoint(svg, points, event) {
+  const box = svg.getBoundingClientRect();
+  const factor = svg.viewBox.baseVal.width / box.width;
+  const mx = (event.clientX - box.left) * factor;
+  const my = (event.clientY - box.top) * factor;
+  let best = null;
+  let bestDistance = 30 * factor;
+  for (const pt of points) {
+    const distance = Math.hypot(pt.px - mx, pt.py - my);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = pt;
+    }
+  }
+  return best;
+}
+
+// nearest point tooltip, used by all charts; with linkParticles the particle
+// under the mouse is highlighted in both particle charts and can be selected
+function attachTooltip(svg, points, linkParticles) {
   const chart = svg.parentElement;
   const tip = chart.querySelector(".tooltip");
   const marker = el("circle", { r: 5, fill: "none", stroke: "var(--text-primary)", "stroke-width": 2, visibility: "hidden" }, svg);
+  svg.style.cursor = linkParticles ? "pointer" : "crosshair";
   svg.onmousemove = (event) => {
-    const box = svg.getBoundingClientRect();
-    const factor = svg.viewBox.baseVal.width / box.width;
-    const mx = (event.clientX - box.left) * factor;
-    const my = (event.clientY - box.top) * factor;
-    let best = null;
-    let bestDistance = 30 * factor;
-    for (const pt of points) {
-      const distance = Math.hypot(pt.px - mx, pt.py - my);
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        best = pt;
-      }
-    }
+    const best = nearestPoint(svg, points, event);
     if (!best) {
       svg.onmouseleave();
       return;
@@ -375,7 +419,10 @@ function attachTooltip(svg, points, highlight) {
     marker.setAttribute("cx", best.px);
     marker.setAttribute("cy", best.py);
     marker.setAttribute("visibility", "visible");
-    if (highlight) highlight(best.group);
+    if (linkParticles) {
+      linked.hovered = best.group;
+      applyHighlight();
+    }
     tip.innerHTML = best.html;
     tip.style.display = "block";
     const chartBox = chart.getBoundingClientRect();
@@ -387,17 +434,18 @@ function attachTooltip(svg, points, highlight) {
   svg.onmouseleave = () => {
     marker.setAttribute("visibility", "hidden");
     tip.style.display = "none";
-    if (highlight) highlight(null);
+    if (linkParticles) {
+      linked.hovered = null;
+      applyHighlight();
+    }
   };
-}
-
-function highlighter(paths) {
-  return (group) => {
-    paths.forEach((path, i) => {
-      path.setAttribute("opacity", group === null || group === i ? 1 : 0.25);
-      path.setAttribute("stroke-width", group === i ? 3 : 2);
-    });
-  };
+  if (linkParticles) {
+    svg.onclick = (event) => {
+      const best = nearestPoint(svg, points, event);
+      linked.selected = best && best.group !== linked.selected ? best.group : null;
+      applyHighlight();
+    };
+  }
 }
 
 function particleInfo(particle, t, i) {
@@ -460,22 +508,24 @@ function drawSection(result, colors) {
     }
     return path;
   });
+  linked.section = paths;
 
   // dots at a regular time interval along each path
   const step = Math.max(1, Math.round(niceStep(values.duration, 10) / values.duration * (N_TIMESTEPS - 1)));
-  const dots = el("g", {}, svg);
-  particles.forEach((particle, j) => {
+  linked.dots = particles.map((particle, j) => {
+    const dots = el("g", {}, svg);
     for (let i = step; i < t.length; i += step) {
       if (Number.isFinite(particle.x[i])) {
         el("circle", { cx: sx(particle.x[i] / 1e3), cy: sy(particle.y[i] / 1e3), r: 2.2, fill: colors[j] }, dots);
       }
     }
+    return dots;
   });
 
   const exaggeration = ((box.bottom - box.top) / (yMax - yMin)) / ((box.right - box.left) / p.L);
   document.getElementById("caption-section").textContent =
     `Lines are particle paths, lighter lines end closer to the tip of the wedge, with a dot every ${fmt(niceStep(values.duration, 10))} Myr. Dashed red lines are isotherms. Vertical exaggeration ${exaggeration.toFixed(1)} times.`;
-  attachTooltip(svg, points, highlighter(paths));
+  attachTooltip(svg, points, true);
 }
 
 function drawTemperature(result, colors) {
@@ -504,7 +554,8 @@ function drawTemperature(result, colors) {
     }
     return path;
   });
-  attachTooltip(svg, points, highlighter(paths));
+  linked.temperature = paths;
+  attachTooltip(svg, points, true);
 }
 
 function drawExhumation(result) {
@@ -528,7 +579,7 @@ function drawExhumation(result) {
     px: sx(x / 1e3), py: sy(rates[i]), group: null,
     html: `${(x / 1e3).toFixed(0)} km from the tip<br>exhumation rate ${rates[i].toFixed(2)} mm/yr`,
   }));
-  attachTooltip(svg, points, null);
+  attachTooltip(svg, points, false);
 }
 
 function showDerived(p) {
@@ -545,6 +596,8 @@ function update() {
   drawSection(result, colors);
   drawTemperature(result, colors);
   drawExhumation(result);
+  if (linked.selected !== null && linked.selected >= result.particles.length) linked.selected = null;
+  applyHighlight();
 }
 
 let pending = false;
