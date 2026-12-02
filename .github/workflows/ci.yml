@@ -14,6 +14,7 @@ jobs:
   test:
     name: tests, command line and notebook with the 1D thermal model
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -42,6 +43,7 @@ jobs:
     name: notebook with the numerical thermal model (FiPy and Gmsh)
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
