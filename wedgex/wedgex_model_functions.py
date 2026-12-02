@@ -8,6 +8,8 @@ import itertools
 import warnings
 import numpy as np
 import hashlib
+import pickle
+import time
 import scipy.optimize
 import scipy.spatial
 import sklearn.metrics
@@ -25,6 +27,35 @@ def _scaled_objective(scaled_params, objective, scales, normalization, *args):
     """
 
     return objective(np.asarray(scaled_params) * scales, *args) / normalization
+
+
+def _minimize_and_save(index, objective, x0, args, method, options, scales, checkpoint_file):
+    """
+    Run a single calibration and save the result to checkpoint_file, if given. Returns the index of the starting point and the result. Used by calibrate_from_multiple_starting_points.
+    """
+
+    result = _minimize_from_starting_point(objective, x0, args, method, options, scales)
+    if checkpoint_file is not None:
+        # write to a temporary file first, so that an interrupted run leaves no incomplete file
+        with open(checkpoint_file + '.tmp', 'wb') as f:
+            pickle.dump(result, f)
+        os.replace(checkpoint_file + '.tmp', checkpoint_file)
+    return index, result
+
+
+def checkpoint_file_name(checkpoint_dir, objective, x0, args, method, options, scales):
+    """
+    Return the name of the file with the result of the calibration from one starting point.
+
+    The name contains a hash of the objective function, its arguments, the starting point and the optimization settings, so that a saved result is only reused for exactly the same calibration.
+    """
+
+    content = hashlib.sha1()
+    content.update(objective.__name__.encode())
+    content.update(pickle.dumps(args))
+    content.update(np.asarray(x0, dtype=float).tobytes())
+    content.update(repr((method, options, scales)).encode())
+    return os.path.join(checkpoint_dir, 'start_%s.pck' % content.hexdigest()[:16])
 
 
 def _minimize_from_starting_point(objective, x0, args, method, options, scales=None):
@@ -55,7 +86,7 @@ def _minimize_from_starting_point(objective, x0, args, method, options, scales=N
 
 
 def calibrate_from_multiple_starting_points(objective, starting_points, args, method='Nelder-Mead', options=None,
-                                            n_jobs=4, scales=None):
+                                            n_jobs=4, scales=None, checkpoint_dir=None):
     """
     Calibrate model parameters from several starting points, running the calibrations in parallel.
 
@@ -77,6 +108,8 @@ def calibrate_from_multiple_starting_points(objective, starting_points, args, me
         Number of calibrations that are run in parallel
     scales : array-like, optional
         Typical values of the parameters. If given, the optimization uses parameters divided by these values and an objective function normalized by its value at the starting point, so that the convergence criteria are relative values. This is recommended for parameters with very different magnitudes.
+    checkpoint_dir : string, optional
+        Directory in which the result of each starting point is saved as soon as it is finished. If the calibration is interrupted and run again with the same settings, the saved results are used and only the remaining starting points are calibrated.
 
     Returns
     -------
@@ -90,9 +123,31 @@ def calibrate_from_multiple_starting_points(objective, starting_points, args, me
     if wedgex_dir not in python_path.split(os.pathsep):
         os.environ['PYTHONPATH'] = os.pathsep.join([p for p in [wedgex_dir, python_path] if p])
 
-    results = joblib.Parallel(n_jobs=n_jobs, backend='loky')(
-        joblib.delayed(_minimize_from_starting_point)(objective, x0, args, method, options, scales)
-        for x0 in starting_points)
+    n = len(starting_points)
+    results = [None] * n
+    checkpoint_files = [None] * n
+    if checkpoint_dir is not None:
+        os.makedirs(checkpoint_dir, exist_ok=True)
+        for i, x0 in enumerate(starting_points):
+            checkpoint_files[i] = checkpoint_file_name(checkpoint_dir, objective, x0, args, method, options, scales)
+            if os.path.exists(checkpoint_files[i]):
+                with open(checkpoint_files[i], 'rb') as f:
+                    results[i] = pickle.load(f)
+                print('starting point %i of %i: result of an earlier run read from %s, model error %0.4g'
+                      % (i + 1, n, checkpoint_files[i], results[i].fun))
+
+    todo = [i for i in range(n) if results[i] is None]
+    start_time = time.time()
+    tasks = joblib.Parallel(n_jobs=n_jobs, backend='loky', return_as='generator_unordered')(
+        joblib.delayed(_minimize_and_save)(i, objective, starting_points[i], args, method, options, scales,
+                                           checkpoint_files[i])
+        for i in todo)
+    for k, (i, result) in enumerate(tasks):
+        results[i] = result
+        minutes = (time.time() - start_time) / 60.0
+        print('starting point %i of %i done, %i of %i calibrations finished after %0.0f minutes, '
+              'model error %0.4g after %i model runs'
+              % (i + 1, n, k + 1, len(todo), minutes, result.fun, result.nfev), flush=True)
 
     for result, x0 in zip(results, starting_points):
         result.x0 = np.array(x0)

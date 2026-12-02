@@ -7,6 +7,7 @@ Examples, run from the main wedgex directory:
     wedgex check-data my_data.csv --wedge-length 150
     wedgex project-data samples.csv frontal_thrust.geojson --mode front
     wedgex calibrate --xsection central_nepal --metric chisq --n-jobs 4
+    wedgex misfit-map --xsection central_nepal --metric chisq
 
 Without installing wedgex, use python -m wedgex instead of wedgex.
 """
@@ -19,6 +20,7 @@ import sys
 from wedgex import projection, xsections
 
 CALIBRATION_SCRIPT = "wedgex_calibrate.py"
+MISFIT_MAP_SCRIPT = "utilities/misfit_map.py"
 
 
 def list_xsections(args: argparse.Namespace) -> int:
@@ -119,6 +121,39 @@ def project_data(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_script(script: str, settings: dict) -> int:
+    """Run one of the wedgex scripts with settings in environment variables.
+
+    Args:
+        script: Script in the main wedgex directory.
+        settings: Names and values of the environment variables.
+
+    Returns:
+        Exit code, zero if the script ran and one if the script was not found.
+    """
+    if not os.path.exists(script):
+        print(
+            f"error: {script} not found, run this command from the main wedgex "
+            "directory"
+        )
+        return 1
+
+    for name, value in settings.items():
+        os.environ[name] = str(value)
+
+    # the parallel model runs are separate processes, which need to find the
+    # wedgex package when it is not installed
+    paths = [os.getcwd(), os.environ.get("PYTHONPATH", "")]
+    os.environ["PYTHONPATH"] = os.pathsep.join(p for p in paths if p)
+    sys.path.insert(0, os.getcwd())
+
+    try:
+        runpy.run_path(script, run_name="__main__")
+    except SystemExit as error:
+        return int(error.code or 0)
+    return 0
+
+
 def calibrate(args: argparse.Namespace) -> int:
     """Calibrate the velocities of the wedge with wedgex_calibrate.py.
 
@@ -131,32 +166,40 @@ def calibrate(args: argparse.Namespace) -> int:
         Exit code, zero if the calibration ran and one if the calibration script
         was not found.
     """
-    if not os.path.exists(CALIBRATION_SCRIPT):
-        print(
-            f"error: {CALIBRATION_SCRIPT} not found, run this command from the main "
-            "wedgex directory"
-        )
-        return 1
-
     xsections.get_xsection_settings(args.xsection)
-    os.environ["WEDGEX_XSECTION"] = args.xsection
-    os.environ["WEDGEX_CALIBRATION_METRIC"] = args.metric
-    os.environ["WEDGEX_N_JOBS"] = str(args.n_jobs)
-    os.environ["WEDGEX_EXPERIMENT"] = args.experiment
-    os.environ["WEDGEX_MAX_CONVERGENCE"] = str(args.max_convergence / 1e3)
+    settings = {
+        "WEDGEX_XSECTION": args.xsection,
+        "WEDGEX_CALIBRATION_METRIC": args.metric,
+        "WEDGEX_N_JOBS": args.n_jobs,
+        "WEDGEX_EXPERIMENT": args.experiment,
+        "WEDGEX_MAX_CONVERGENCE": args.max_convergence / 1e3,
+    }
     if args.fixed_convergence is not None:
-        os.environ["WEDGEX_FIXED_CONVERGENCE"] = str(args.fixed_convergence / 1e3)
+        settings["WEDGEX_FIXED_CONVERGENCE"] = args.fixed_convergence / 1e3
     if args.heat_production is not None:
-        os.environ["WEDGEX_HEAT_PRODUCTION"] = str(args.heat_production)
+        settings["WEDGEX_HEAT_PRODUCTION"] = args.heat_production
+    return run_script(CALIBRATION_SCRIPT, settings)
 
-    # the parallel calibrations run in separate processes, which need to find the
-    # wedgex package when it is not installed
-    paths = [os.getcwd(), os.environ.get("PYTHONPATH", "")]
-    os.environ["PYTHONPATH"] = os.pathsep.join(p for p in paths if p)
-    sys.path.insert(0, os.getcwd())
 
-    runpy.run_path(CALIBRATION_SCRIPT, run_name="__main__")
-    return 0
+def misfit_map(args: argparse.Namespace) -> int:
+    """Calculate the model error on a grid of two velocity parameters.
+
+    Runs utilities/misfit_map.py, which needs the result of a calibration.
+
+    Args:
+        args: Parsed command line arguments with the cross-section, metric and
+            number of parallel model runs.
+
+    Returns:
+        Exit code, zero if the misfit map was calculated and one if not.
+    """
+    xsections.get_xsection_settings(args.xsection)
+    settings = {
+        "WEDGEX_XSECTION": args.xsection,
+        "WEDGEX_CALIBRATION_METRIC": args.metric,
+        "WEDGEX_N_JOBS": args.n_jobs,
+    }
+    return run_script(MISFIT_MAP_SCRIPT, settings)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -275,6 +318,34 @@ def build_parser() -> argparse.ArgumentParser:
         help="heat production at the surface (W/m3), for sensitivity tests",
     )
     parser_cal.set_defaults(function=calibrate)
+
+    parser_map = commands.add_parser(
+        "misfit-map",
+        help="model error for a grid of convergence rates and shares of detachment "
+        "transport, after a calibration",
+        description="Calculate the model error for a grid of total convergence rates "
+        "and shares of transport along the basal detachment, with the other "
+        "velocities fixed at the best calibration. Prints the range of both "
+        "parameters for which the model error is within 5, 10 and 25 percent of the "
+        "minimum, and saves a figure in fig/. Needs the result of wedgex calibrate "
+        "for the same cross-section and metric, and runs 420 models.",
+    )
+    parser_map.add_argument(
+        "--xsection", default="kuru_chu", help="cross-section (default kuru_chu)"
+    )
+    parser_map.add_argument(
+        "--metric",
+        default="RMSE",
+        choices=["RMSE", "chisq"],
+        help="misfit metric of the calibration (default RMSE)",
+    )
+    parser_map.add_argument(
+        "--n-jobs",
+        type=int,
+        default=4,
+        help="number of models that run at the same time (default 4)",
+    )
+    parser_map.set_defaults(function=misfit_map)
     return parser
 
 

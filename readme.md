@@ -23,7 +23,7 @@ Run the jupyter notebook [wedgex.ipynb](wedgex.ipynb) to calculate particle traj
 
 The notebook is organised in three steps. In step 1 you choose the cross-section to model, which sets the geometry of the wedge and the thermochronology data. In step 2 you choose the velocities in the wedge, either the values found by calibrating the model to the data with [wedgex_calibrate.ipynb](wedgex_calibrate.ipynb) or your own values. Step 3 contains the other model settings, which normally do not need to be changed. Two cross-sections are included, `kuru_chu` (eastern Bhutan Himalaya, the default) and `central_nepal`. The settings of each cross-section are stored in a small text file in the directory [xsections](xsections), for instance [xsections/kuru_chu.toml](xsections/kuru_chu.toml), and the section [Your own data](#your-own-data) below explains how to add a new cross-section.
 
-At the end of the notebook you can explore the model with sliders for the velocities in the wedge. The figure of the modelled and measured ages is updated within a second, because it uses a fast one-dimensional thermal model. This needs the module [ipywidgets](https://ipywidgets.readthedocs.io), which is included in the installation below.
+At the end of the notebook you can explore the model with sliders for the velocities in the wedge. The figure of the modelled and measured ages is updated within a few seconds with the numerical thermal model, or within a second with the one-dimensional thermal model. This needs the module [ipywidgets](https://ipywidgets.readthedocs.io), which is included in the installation below.
 
 ### from the command line:
 
@@ -33,9 +33,12 @@ After installing wedgex (see below), the command `wedgex` lists the cross-sectio
 wedgex list
 wedgex check-data my_data.csv --wedge-length 150
 wedgex calibrate --xsection central_nepal --metric chisq --n-jobs 4
+wedgex misfit-map --xsection central_nepal --metric chisq
 ````
 
-`wedgex calibrate --help` shows all calibration options. The calibration can take many hours and each parallel calibration needs about 1.3 GB of memory. Without installing wedgex, use `python -m wedgex` instead of `wedgex`.
+`wedgex calibrate --help` shows all calibration options. The calibration can take many hours and each parallel calibration needs about 1.3 GB of memory. The calibration starts from several starting points and prints a line each time one of them is finished. If the calibration is interrupted, run the same command again: the results of the finished starting points are saved in `data/calibration_checkpoints` and are not calculated again.
+
+After a calibration, `wedgex misfit-map` calculates the model error for a grid of total convergence rates and shares of transport along the basal detachment, with the other velocities fixed at the best calibration. It shows how well these two parameters are constrained by the data: it prints the range of both parameters for which the model error is within 5, 10 and 25 percent of the lowest model error, and saves a figure of the model error in `fig/`. These ranges are the values that fit the data almost as well as the best fit, not formal confidence intervals. Without installing wedgex, use `python -m wedgex` instead of `wedgex`.
 
 
 ### or by running a minimal example:
@@ -88,7 +91,7 @@ The notebook then uses a one-dimensional thermal model (`thermal_history_model =
 
 To model your own cross-section, you need a csv file with the thermochronology data and a settings file for the cross-section. Run the following commands from the main wedgex directory.
 
-1. Calculate the distance of each sample to the tip of the wedge. Start with a csv file with one row per age and the columns `longitude`, `latitude`, `system` (`AFT`, `ZHe` or `MAr`), `age` and `age_error_1s` (both in Ma), and a line in a GeoJSON file or in a csv file with the columns `longitude` and `latitude`. The line is either the trace of the frontal thrust, and the distance is the shortest distance of each sample to the thrust (as for the central Nepal data):
+1. Calculate the distance of each sample to the tip of the wedge. Start with a csv file with one row per age and the columns `longitude`, `latitude`, `system` (`AFT`, `ZHe` or `MAr`), `age` and `age_error_1s` (both in Ma), as in [data/thermochron_data_template_coordinates.csv](data/thermochron_data_template_coordinates.csv), and a line in a GeoJSON file or in a csv file with the columns `longitude` and `latitude`. The line is either the trace of the frontal thrust, and the distance is the shortest distance of each sample to the thrust (as for the central Nepal data):
 
    ````bash
    wedgex project-data my_samples.csv frontal_thrust.geojson --mode front
@@ -100,7 +103,7 @@ To model your own cross-section, you need a csv file with the thermochronology d
    wedgex project-data my_samples.csv section_line.geojson --mode section --max-distance 15
    ````
 
-   This writes `my_samples_projected.csv`, with the distance in m in the column `projected_distance_along_xsection`. This step needs the module [pyproj](https://pyproj4.github.io/pyproj/), which you can install with `pip install -e ".[projection]"`. A shapefile can be converted to GeoJSON in QGIS (Export, Save Features As).
+   This writes `my_samples_projected.csv`, with the distance in m in the column `projected_distance_along_xsection`. To try this, run `wedgex project-data data/thermochron_data_template_coordinates.csv data/mft_central_nepal.geojson --output test_projected.csv`, which uses the made-up samples of the template and the Main Frontal Thrust in central Nepal. This step needs the module [pyproj](https://pyproj4.github.io/pyproj/), which you can install with `pip install -e ".[projection]"`. A shapefile can be converted to GeoJSON in QGIS (Export, Save Features As).
 
 2. Copy [xsections/kuru_chu.toml](xsections/kuru_chu.toml) to a new file, for instance `xsections/my_section.toml`, and change the settings: the description, the data file, the length of the wedge, the slopes of the surface and the basal detachment (in m/m or in degrees) and the age above which ages are regarded as not reset in the wedge. The name of the file, `my_section`, is the name of the new cross-section.
 

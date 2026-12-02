@@ -118,3 +118,6 @@ venv.bak/
 # keep the automated tests, which are otherwise ignored by the *test* pattern above
 !tests/
 !tests/test_*.py
+
+# results of single starting points of an unfinished calibration
+data/calibration_checkpoints/

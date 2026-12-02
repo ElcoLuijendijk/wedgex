@@ -7,7 +7,11 @@ Run from the main wedgex directory, with the environment variables of the calibr
 
 WEDGEX_XSECTION=kuru_chu WEDGEX_CALIBRATION_METRIC=RMSE python utilities/misfit_map.py
 
+or with the command line interface: wedgex misfit-map --xsection kuru_chu --metric RMSE
+
 Optional environment variables: WEDGEX_N_JOBS for the number of parallel model runs (default 4). The results are written to data/misfit_map_<cross-section>_<metric>.csv and fig/misfit_map_<cross-section>_<metric>.png.
+
+The script also reports the range of each of the two parameters for which the model error is within 5, 10 and 25 percent of the lowest model error on the grid, and writes these ranges to data/misfit_ranges_<cross-section>_<metric>.csv. These are the parameter values that fit the data almost as well as the best fit. They are not formal confidence intervals: they depend on the chosen threshold, and the other parameters are kept fixed.
 """
 
 import contextlib
@@ -17,7 +21,6 @@ import sys
 import joblib
 import numpy as np
 import pandas as pd
-import cmcrameri.cm
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as pl
@@ -25,6 +28,30 @@ import matplotlib.pyplot as pl
 # grid of the share of transport along the basal detachment (deform_part) and the total convergence rate (m/yr)
 deform_part_values = np.linspace(0.0, 1.0, 21)
 convergence_values = np.logspace(np.log10(3e-3), np.log10(6e-2), 20)
+
+# thresholds of the model error, relative to the lowest model error on the grid
+thresholds = [1.05, 1.1, 1.25]
+
+
+def parameter_ranges(df):
+    """
+    Range of deform_part and convergence for which the model error is within each threshold of the minimum.
+
+    The column at_grid_edge shows whether the range reaches the edge of the grid, which means that the real range may be wider.
+    """
+
+    relative = df['model_error'] / df['model_error'].min()
+    rows = []
+    for threshold in thresholds:
+        good = df.loc[relative <= threshold]
+        row = {'threshold': threshold}
+        for column, values in [('deform_part', deform_part_values), ('convergence', convergence_values)]:
+            row[column + '_min'] = good[column].min()
+            row[column + '_max'] = good[column].max()
+            row[column + '_at_grid_edge'] = bool(np.isclose(good[column].min(), values.min())
+                                                 or np.isclose(good[column].max(), values.max()))
+        rows.append(row)
+    return pd.DataFrame(rows)
 
 
 def load_setup():
@@ -64,6 +91,9 @@ def main():
 
     # best calibration for this cross-section and metric
     calibration_file = find_calibration_file(xsection, metric)
+    if calibration_file is None:
+        print('error: no calibration results found for %s and %s, run the calibration first' % (xsection, metric))
+        sys.exit(1)
     best = read_best_calibration(calibration_file)
     print('cross-section %s, metric %s, best calibration from %s:' % (xsection, metric, calibration_file))
     print(best.to_string())
@@ -87,13 +117,29 @@ def main():
     df.to_csv(fn, index=False)
     print('written to %s' % fn)
 
+    ranges = parameter_ranges(df)
+    fn_ranges = 'data/misfit_ranges_%s_%s.csv' % (xsection, metric)
+    ranges.to_csv(fn_ranges, index=False)
+    print('parameter values with a model error within a given factor of the lowest model error on the grid:')
+    for _, row in ranges.iterrows():
+        edge = ' (reaches the edge of the grid)' if row['deform_part_at_grid_edge'] or row['convergence_at_grid_edge'] else ''
+        print('    within %0.0f percent: share of detachment transport %0.2f to %0.2f, convergence %0.1f to %0.1f mm/yr%s'
+              % ((row['threshold'] - 1) * 100, row['deform_part_min'], row['deform_part_max'],
+                 row['convergence_min'] * 1e3, row['convergence_max'] * 1e3, edge))
+    print('written to %s' % fn_ranges)
+
     # figure of the model error, relative to the best value on the grid
     z = df.pivot(index='convergence', columns='deform_part', values='model_error')
     fig, ax = pl.subplots(1, 1, figsize=(5, 4))
     relative = z.values / np.nanmin(z.values)
-    cf = ax.pcolormesh(z.columns, z.index * 1e3, relative, shading='nearest', cmap='cmc.lapaz',
+    try:
+        import cmcrameri.cm
+        cmap = cmcrameri.cm.lapaz
+    except ImportError:
+        cmap = 'viridis'
+    cf = ax.pcolormesh(z.columns, z.index * 1e3, relative, shading='nearest', cmap=cmap,
                        norm=matplotlib.colors.LogNorm(vmin=1.0, vmax=max(2.0, np.nanpercentile(relative, 90))))
-    ax.contour(z.columns, z.index * 1e3, relative, levels=[1.05, 1.1, 1.25], colors='white', linewidths=0.8)
+    ax.contour(z.columns, z.index * 1e3, relative, levels=thresholds, colors='white', linewidths=0.8)
     ax.plot(best['deform_part'], best['convergence'] * 1e3, marker='*', color='red', markersize=12, ls='none',
             label='best calibration')
     ax.set_yscale('log')

@@ -4,7 +4,7 @@ channels:
   - nodefaults
 dependencies:
   - setuptools
-  - python
+  - python=3.12
   - numpy
   - scipy
   - pyAMG

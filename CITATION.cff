@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use wedgex in your work, please cite it as below."
+title: "wedgex: calculate the exhumation of an orogenic wedge"
+type: software
+authors:
+  - family-names: Luijendijk
+    given-names: Elco
+doi: 10.5281/zenodo.4571576
+repository-code: "https://github.com/ElcoLuijendijk/wedgex"
+license: LGPL-3.0-only
+version: 2.1.0.dev0
+keywords:
+  - orogenic wedge
+  - exhumation
+  - thermochronology
+  - analytical solution

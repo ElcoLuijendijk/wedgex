@@ -1,0 +1,4 @@
+sample,longitude,latitude,elevation,system,age,age_error_1s,reference
+example_1,85.30,27.55,850,AFT,3.2,0.4,made-up example values
+example_2,85.35,27.75,1400,ZHe,6.1,0.6,made-up example values
+example_3,85.40,28.05,3200,MAr,11.5,0.3,made-up example values

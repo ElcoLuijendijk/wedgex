@@ -25,6 +25,7 @@ import string
 import itertools
 import datetime
 import pickle
+import shutil
 import numpy as np
 import matplotlib.pyplot as pl
 import pandas as pd
@@ -457,9 +458,15 @@ print('parameter limits: %s' % parameter_bounds)
 
 print('running %i calibrations, %i in parallel' % (len(starting_points), n_jobs))
 
+# the result of each starting point is saved in this directory as soon as it is finished. if the calibration is
+# interrupted, run it again with the same settings to continue: finished starting points are not calibrated again.
+# the directory is removed when all results are saved
+checkpoint_dir = f"data/calibration_checkpoints/{model_run_name}_{calibration_metric}"
+
 all_opt_results = wedgex_model_functions.calibrate_from_multiple_starting_points(
     wedgex_model_functions.compare_modelled_and_measured_ages, starting_points, args,
-    method=opt_method, options=opt_options, n_jobs=n_jobs, scales=parameter_scales)
+    method=opt_method, options=opt_options, n_jobs=n_jobs, scales=parameter_scales,
+    checkpoint_dir=checkpoint_dir)
 
 # continue with the best calibration
 opt_results = all_opt_results[0]
@@ -531,6 +538,9 @@ fnp = f"data/calibrated_parameters_{model_run_name}_{calibration_metric}_{today_
 fout = open(fnp, "wb")
 pickle.dump(args, fout)
 fout.close()
+
+# all results are saved, the results of the separate starting points are no longer needed
+shutil.rmtree(checkpoint_dir, ignore_errors=True)
 
 
 # In[ ]:

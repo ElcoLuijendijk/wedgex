@@ -1,10 +1,15 @@
 """Explore the wedgex model interactively with sliders in a Jupyter notebook.
 
 The sliders change the velocities of the wedge, and the figure with the modelled and
-measured thermochronometer ages is updated when a slider is released. A fast thermal
-model ('1d_advection' or 'fixed_gradient') and a time step of 50 kyr are used, so
-that each update takes less than a second. This needs the ipywidgets module.
+measured thermochronometer ages is updated when a slider is released. The models use
+a time step of 50 kyr and no uncertainty range of the ages. An update takes less than
+a second with the thermal models '1d_advection' and 'fixed_gradient', and a few
+seconds with the numerical thermal model, which needs FiPy and Gmsh. This needs the
+ipywidgets module.
 """
+
+import importlib.util
+import shutil
 
 import astropy.units as u
 import matplotlib.pyplot as pl
@@ -13,6 +18,14 @@ import pandas as pd
 
 from wedgex import wedgex_figures
 from wedgex import wedgex_model_functions as wmf
+
+# mesh of the numerical thermal model, used if these settings are not given
+DEFAULT_MESH = {
+    "Lxmin": 100e3 * u.m,
+    "cellsize_wedge_top": 250.0 * u.m,
+    "cellsize_wedge_bottom": 2000.0 * u.m,
+    "cellsize_footwall": 5000.0 * u.m,
+}
 
 DEFAULT_START = {
     "conv": 20.0,
@@ -34,6 +47,7 @@ def run_fast_model(
     thermochron_systems: list,
     t: u.Quantity,
     x0s: u.Quantity,
+    v_downgoing: u.Quantity | None = None,
     distance_column: str = "projected_distance_along_xsection",
 ) -> dict:
     """Run the model for one set of velocities, without the age uncertainty range.
@@ -45,13 +59,17 @@ def run_fast_model(
         beta: Slope of the basal detachment (m/m).
         velocities: Compression, detachment and accretion velocities vc, vd, vxa
             and vya.
-        thermal_history_model: '1d_advection' or 'fixed_gradient'.
+        thermal_history_model: 'numerical', '1d_advection' or 'fixed_gradient'.
         thermal_parameters: Thermal parameters with the keys
             surface_temperature_sea_lvl, lapse_rate, geothermal_gradient, lab_temp,
-            Ly, K, rho, c, H0 and e_folding_depth.
+            Ly, K, rho, c, H0 and e_folding_depth, and for the numerical model
+            optionally the mesh settings Lxmin, cellsize_wedge_top,
+            cellsize_wedge_bottom and cellsize_footwall.
         thermochron_systems: Names of the modelled thermochronometers.
         t: Time steps, negative values back in time from the present.
         x0s: Distance from the tip of the wedge of the particles at the surface.
+        v_downgoing: Velocity of the downgoing plate, needed for the numerical
+            thermal model.
         distance_column: Column with the distance to the tip of the wedge.
 
     Returns:
@@ -59,7 +77,33 @@ def run_fast_model(
         the surface (ages), the exhumation rate and the model fit (fit).
     """
     vc, vd, vxa, vya = velocities
-    p = thermal_parameters
+    p = dict(DEFAULT_MESH, **thermal_parameters)
+
+    temperature_field = None
+    if thermal_history_model == "numerical":
+        temperature_field = wmf.calculate_temperature_field(
+            L,
+            p["Ly"],
+            alpha,
+            beta,
+            p["Lxmin"],
+            p["cellsize_wedge_top"],
+            p["cellsize_wedge_bottom"],
+            p["cellsize_footwall"],
+            vd,
+            vc,
+            vxa,
+            vya,
+            v_downgoing,
+            p["surface_temperature_sea_lvl"],
+            p["lapse_rate"],
+            p["lab_temp"],
+            p["K"],
+            p["rho"],
+            p["c"],
+            p["H0"],
+            p["e_folding_depth"],
+        )
     thermal_args = (
         alpha,
         beta,
@@ -85,7 +129,12 @@ def run_fast_model(
     )
     xp, yp, dp = xp_ * u.m, yp_ * u.m, dp_ * u.m
     T_points = wmf.calculate_thermal_history(
-        thermal_history_model, xp, yp, dp, *thermal_args
+        thermal_history_model,
+        xp,
+        yp,
+        dp,
+        *thermal_args,
+        temperature_field=temperature_field,
     )
     ages, _, _ = wmf.calculate_age_profiles(
         t, T_points, thermochron_systems, "Dodson", None, uncertainty_range=False
@@ -96,7 +145,12 @@ def run_fast_model(
         t, x0_samples, alpha, beta, L, vc, vd, vxa, vya
     )
     T_samples = wmf.calculate_thermal_history(
-        thermal_history_model, xs_ * u.m, ys_ * u.m, ds_ * u.m, *thermal_args
+        thermal_history_model,
+        xs_ * u.m,
+        ys_ * u.m,
+        ds_ * u.m,
+        *thermal_args,
+        temperature_field=temperature_field,
     )
     sample_ages = wmf.calculate_sample_ages(
         t, T_samples, df["system"].values, thermochron_systems, "Dodson", None
@@ -116,6 +170,16 @@ def run_fast_model(
         "exhumation_rate": exhumation_rate,
         "fit": fit,
     }
+
+
+def numerical_model_available() -> bool:
+    """Check whether FiPy and Gmsh, needed by the numerical thermal model, exist.
+
+    Returns:
+        True if FiPy can be imported and the gmsh program is on the path.
+    """
+    fipy_installed = importlib.util.find_spec("fipy") is not None
+    return fipy_installed and shutil.which("gmsh") is not None
 
 
 def explore_model(
@@ -145,8 +209,10 @@ def explore_model(
             figure size.
         start: Starting values of the sliders, with the keys conv (mm/yr),
             conv_part, deform_part, vxa and vya (mm/yr).
-        thermal_history_model: '1d_advection' or 'fixed_gradient'. The numerical
-            model is too slow for interactive use.
+        thermal_history_model: Thermal model that is selected at the start:
+            'numerical', '1d_advection' or 'fixed_gradient'. The numerical model
+            can only be selected if FiPy and Gmsh are installed, and takes a few
+            seconds per update.
         dt: Time step of the model.
         max_time: Modelled time span.
     """
@@ -165,8 +231,14 @@ def explore_model(
     x0s = np.arange(0, L.to(u.m).value + 5e3, 5e3) * u.m
     x0s[0] = 1e3 * u.m
 
+    thermal_models = ["1d_advection", "fixed_gradient"]
+    if numerical_model_available():
+        thermal_models = ["numerical", *thermal_models]
+    if thermal_history_model not in thermal_models:
+        thermal_history_model = "1d_advection"
+
     def update(conv, conv_part, deform_part, vxa, vya, thermal_model):
-        vc, vd, _ = wmf.convergence_to_velocities(
+        vc, vd, v_downgoing = wmf.convergence_to_velocities(
             conv * 1e-3 * u.m / u.year, conv_part, deform_part
         )
         velocities = (vc, vd, vxa * 1e-3 * u.m / u.year, vya * 1e-3 * u.m / u.year)
@@ -181,6 +253,7 @@ def explore_model(
             thermochron_systems,
             t,
             x0s,
+            v_downgoing=v_downgoing,
         )
         ages = results["ages"]
         wedgex_figures.plot_model_results(
@@ -246,7 +319,7 @@ def explore_model(
             "basal accretion velocity (mm/yr)", start["vya"], 0.0, 0.1, 0.001, ".3f"
         ),
         thermal_model=ipywidgets.Dropdown(
-            options=["1d_advection", "fixed_gradient"],
+            options=thermal_models,
             value=thermal_history_model,
             description="thermal model",
             style=slider_style,
