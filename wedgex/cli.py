@@ -1,0 +1,197 @@
+"""Command line interface of wedgex.
+
+Examples, run from the main wedgex directory:
+
+    wedgex list
+    wedgex check-data --xsection central_nepal
+    wedgex check-data my_data.csv --wedge-length 150
+    wedgex calibrate --xsection central_nepal --metric chisq --n-jobs 4
+
+Without installing wedgex, use python -m wedgex instead of wedgex.
+"""
+
+import argparse
+import os
+import runpy
+import sys
+
+from wedgex import xsections
+
+CALIBRATION_SCRIPT = "wedgex_calibrate.py"
+
+
+def list_xsections(args: argparse.Namespace) -> int:
+    """Print the cross-sections that are defined in wedgex/xsections.py.
+
+    Args:
+        args: Parsed command line arguments, not used.
+
+    Returns:
+        Exit code, zero.
+    """
+    print(xsections.describe_xsections())
+    return 0
+
+
+def check_data(args: argparse.Namespace) -> int:
+    """Check a thermochronology data file and report problems.
+
+    Args:
+        args: Parsed command line arguments with the data file, the name of a
+            cross-section and the length of the wedge (km).
+
+    Returns:
+        Exit code, zero if the data can be used and one if not.
+    """
+    filename = args.file
+    wedge_length = None
+    reset_age_limit = None
+    if args.xsection is not None:
+        settings = xsections.get_xsection_settings(args.xsection)
+        wedge_length = settings["L"]
+        reset_age_limit = settings["reset_age_limit"]
+        if filename is None:
+            filename = settings["thermochron_data_file"]
+    if args.wedge_length is not None:
+        wedge_length = args.wedge_length * 1e3
+    if filename is None:
+        print("give a data file or the name of a cross-section with --xsection")
+        return 1
+
+    try:
+        df = xsections.load_thermochron_data(filename, wedge_length=wedge_length)
+    except (ValueError, FileNotFoundError) as error:
+        print(f"error: {error}")
+        return 1
+
+    # ages that can be modelled: known thermochronometers, reset in the wedge
+    usable = df["system"].isin(xsections.SUPPORTED_SYSTEMS)
+    if reset_age_limit is not None:
+        usable &= df["age"] < reset_age_limit
+    print(f"{filename}: {usable.sum()} of {len(df)} ages can be modelled")
+    return 0
+
+
+def calibrate(args: argparse.Namespace) -> int:
+    """Calibrate the velocities of the wedge with wedgex_calibrate.py.
+
+    The options are passed to the calibration script as environment variables.
+
+    Args:
+        args: Parsed command line arguments with the calibration options.
+
+    Returns:
+        Exit code, zero if the calibration ran and one if the calibration script
+        was not found.
+    """
+    if not os.path.exists(CALIBRATION_SCRIPT):
+        print(
+            f"error: {CALIBRATION_SCRIPT} not found, run this command from the main "
+            "wedgex directory"
+        )
+        return 1
+
+    xsections.get_xsection_settings(args.xsection)
+    os.environ["WEDGEX_XSECTION"] = args.xsection
+    os.environ["WEDGEX_CALIBRATION_METRIC"] = args.metric
+    os.environ["WEDGEX_N_JOBS"] = str(args.n_jobs)
+    os.environ["WEDGEX_EXPERIMENT"] = args.experiment
+    os.environ["WEDGEX_MAX_CONVERGENCE"] = str(args.max_convergence / 1e3)
+    if args.fixed_convergence is not None:
+        os.environ["WEDGEX_FIXED_CONVERGENCE"] = str(args.fixed_convergence / 1e3)
+    if args.heat_production is not None:
+        os.environ["WEDGEX_HEAT_PRODUCTION"] = str(args.heat_production)
+
+    # the parallel calibrations run in separate processes, which need to find the
+    # wedgex package when it is not installed
+    paths = [os.getcwd(), os.environ.get("PYTHONPATH", "")]
+    os.environ["PYTHONPATH"] = os.pathsep.join(p for p in paths if p)
+    sys.path.insert(0, os.getcwd())
+
+    runpy.run_path(CALIBRATION_SCRIPT, run_name="__main__")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Define the commands and options of the command line interface.
+
+    Returns:
+        The argument parser.
+    """
+    parser = argparse.ArgumentParser(
+        prog="wedgex",
+        description="Exhumation of an orogenic wedge and thermochronology. Run the "
+        "commands from the main wedgex directory, which contains the data.",
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    parser_list = commands.add_parser("list", help="list the available cross-sections")
+    parser_list.set_defaults(function=list_xsections)
+
+    parser_check = commands.add_parser(
+        "check-data", help="check a thermochronology data file"
+    )
+    parser_check.add_argument("file", nargs="?", help="csv file with the data")
+    parser_check.add_argument(
+        "--xsection", help="check the data file of this cross-section"
+    )
+    parser_check.add_argument(
+        "--wedge-length", type=float, help="length of the wedge (km)"
+    )
+    parser_check.set_defaults(function=check_data)
+
+    parser_cal = commands.add_parser(
+        "calibrate",
+        help="find the velocities that fit the data best, this can take hours",
+    )
+    parser_cal.add_argument(
+        "--xsection", default="kuru_chu", help="cross-section (default kuru_chu)"
+    )
+    parser_cal.add_argument(
+        "--metric",
+        default="RMSE",
+        choices=["RMSE", "chisq"],
+        help="misfit metric, RMSE or the error-weighted chisq (default RMSE)",
+    )
+    parser_cal.add_argument(
+        "--n-jobs",
+        type=int,
+        default=4,
+        help="number of calibrations that run at the same time, each needs about "
+        "1.3 GB of memory (default 4)",
+    )
+    parser_cal.add_argument(
+        "--experiment",
+        default="full",
+        choices=["full", "detachment_only", "compression_only"],
+        help="calibrate the share of detachment transport (full), or fix it at one "
+        "(detachment_only) or zero (compression_only)",
+    )
+    parser_cal.add_argument(
+        "--max-convergence",
+        type=float,
+        default=25.0,
+        help="upper limit of the total convergence rate (mm/yr, default 25)",
+    )
+    parser_cal.add_argument(
+        "--fixed-convergence",
+        type=float,
+        help="fix the total convergence rate at this value (mm/yr)",
+    )
+    parser_cal.add_argument(
+        "--heat-production",
+        type=float,
+        help="heat production at the surface (W/m3), for sensitivity tests",
+    )
+    parser_cal.set_defaults(function=calibrate)
+    return parser
+
+
+def main(argv: list | None = None) -> None:
+    """Run the command line interface.
+
+    Args:
+        argv: Command line arguments, by default those of the current process.
+    """
+    args = build_parser().parse_args(argv)
+    sys.exit(args.function(args))

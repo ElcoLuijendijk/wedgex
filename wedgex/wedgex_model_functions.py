@@ -12,11 +12,11 @@ import scipy.optimize
 import scipy.spatial
 import sklearn.metrics
 import joblib
-import lib.wedgeqs as wedgeqs
+import wedgex.wedgeqs as wedgeqs
 import scipy.interpolate
 import astropy.units as u
 
-import lib.thermochron_functions as thermochron_functions
+import wedgex.thermochron_functions as thermochron_functions
 
 
 def _scaled_objective(scaled_params, objective, scales, normalization, *args):
@@ -235,6 +235,13 @@ def interpolate_thermal_history(x_samples, y_samples, Tx, Ty, T, remove_T_jumps=
     return T_history_samples
 
 
+# minimum number of time steps of a temperature history for the Dodson closure age.
+# calculate_closure_age uses every fifth time step and leaves out the first and last
+# five, and needs at least two of the remaining time steps. Shorter temperature
+# histories get no closure age.
+MIN_DODSON_POINTS = 16
+
+
 def convergence_to_velocities(
     conv: u.Quantity, conv_part: float, deform_part: float
 ) -> tuple:
@@ -285,7 +292,7 @@ def calculate_temperature_field(
 ) -> tuple:
     """Model the steady-state temperature field of the wedge with FiPy.
 
-    This is a wrapper around lib/heat_flow_model.py that converts the astropy
+    This is a wrapper around wedgex/heat_flow_model.py that converts the astropy
     quantities to SI values. FiPy and Gmsh are only imported when this function is
     called.
 
@@ -316,7 +323,7 @@ def calculate_temperature_field(
         x and y coordinates of the cell centers, temperature of each cell, the FiPy
         heat flux variable and the FiPy mesh.
     """
-    import lib.heat_flow_model as hf
+    import wedgex.heat_flow_model as hf
 
     velocity_unit = u.m / u.s
     Tx_, Ty_, T_, q, mesh = hf.model_heat_transport(
@@ -445,7 +452,7 @@ def calculate_thermal_history(
         return interpolate_thermal_history(x, y, Tx, Ty, T)
 
     if thermal_history_model == "1d_advection":
-        import lib.geotherm_1d as geotherm_1d
+        import wedgex.geotherm_1d as geotherm_1d
 
         velocity_unit = u.m / u.s
         T_ = geotherm_1d.wedge_temperature(
@@ -534,6 +541,7 @@ def calculate_age_profiles(
     thermochron_systems: list,
     thermochron_model: str,
     resetting_temperatures: list,
+    uncertainty_range: bool = True,
 ) -> tuple:
     """Calculate modelled ages for particles that end at the land surface.
 
@@ -547,11 +555,14 @@ def calculate_age_profiles(
         thermochron_model: 'Dodson' or 'simple' (fixed closure temperature).
         resetting_temperatures: Closure temperature of each thermochronometer, only
             used for the 'simple' model.
+        uncertainty_range: Calculate the range of ages that follows from the
+            uncertain kinetic parameters. This takes three times longer.
 
     Returns:
         Arrays with the modelled ages and the lower and upper limits of the age
         range, with one row per particle and one column per thermochronometer. For
-        the 'simple' model the limits are equal to the modelled ages.
+        the 'simple' model, or without the uncertainty range, the limits are equal
+        to the modelled ages.
     """
     n_points = len(T_history)
     shape = (n_points, len(thermochron_systems))
@@ -569,17 +580,24 @@ def calculate_age_profiles(
 
             if len(time) <= 1:
                 continue
+            if thermochron_model != "simple" and len(time) < MIN_DODSON_POINTS:
+                continue
             if thermochron_model == "simple":
                 ages[j, i] = calculate_closure_age_simple(
                     time, temperature, resetting_temperatures[i]
                 )
                 # the simple model has no uncertainty range
                 ages_min[j, i], ages_max[j, i] = ages[j, i], ages[j, i]
-            else:
+            elif uncertainty_range:
                 best, low, high = closure_age_range(
                     time, temperature, thermochron_system
                 )
                 ages[j, i], ages_min[j, i], ages_max[j, i] = best[0], low[0], high[0]
+            else:
+                age, closure_temperature = thermochron_functions.calculate_closure_age(
+                    time, temperature, thermochron_system=thermochron_system
+                )
+                ages[j, i], ages_min[j, i], ages_max[j, i] = age, age, age
 
     return ages, ages_min, ages_max
 
@@ -616,6 +634,8 @@ def calculate_sample_ages(
             Tpi = T_history_samples[j].to(u.K, equivalencies=u.temperature())
             ind_ok = ~np.isnan(Tpi)
             if np.sum(ind_ok) <= 1:
+                continue
+            if thermochron_model != "simple" and np.sum(ind_ok) < MIN_DODSON_POINTS:
                 continue
             time = -t[ind_ok]
             if thermochron_model == "simple":
@@ -944,7 +964,7 @@ def compare_modelled_and_measured_ages(params, params_to_change, limit_params, t
         option for the error metric to return. 'all' for ME, MAE, R2,
         or 'MAE' for the mean absolute error, 'R2' for the coefficient of determination, 'RMSE' for root mean squared error
     thermal_history_model : string
-        model for the temperature of the samples. 'numerical' for the steady-state two-dimensional heat flow model, which requires FiPy and Gmsh, '1d_advection' for a one-dimensional steady-state geotherm with vertical advection by erosion in each column (lib/geotherm_1d.py), or 'fixed_gradient' for a constant geothermal gradient
+        model for the temperature of the samples. 'numerical' for the steady-state two-dimensional heat flow model, which requires FiPy and Gmsh, '1d_advection' for a one-dimensional steady-state geotherm with vertical advection by erosion in each column (wedgex/geotherm_1d.py), or 'fixed_gradient' for a constant geothermal gradient
     return_all : boolean
         full output, containing the following variables: (y0_samples, x_samples, y_samples,
         resetting_temperatures_samples, d_samples, data, prediction, ME, MAE, R2)

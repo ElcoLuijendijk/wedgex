@@ -19,6 +19,7 @@ dependencies:
   - scikit-learn
   - cmcrameri
   - jupyter
+  - ipywidgets
   - nbconvert
   - ipykernel
   - pytest

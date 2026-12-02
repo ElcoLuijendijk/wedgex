@@ -21,8 +21,8 @@ import pandas as pd
 
 # the scripts are run from the main wedgex directory, which contains the lib directory
 sys.path.insert(0, os.getcwd())
-from lib.xsections import XSECTIONS as xsection_settings
-from lib.xsections import find_calibration_file
+from wedgex.xsections import XSECTIONS as xsection_settings
+from wedgex.xsections import find_calibration_file
 
 thermochron_systems = ['AFT', 'ZHe', 'MAr']
 

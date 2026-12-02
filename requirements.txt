@@ -1,7 +1,0 @@
-numpy
-scipy
-pandas
-matplotlib
-astropy
-scikit-learn
-notebook

@@ -46,14 +46,14 @@ def model_error(params, args):
     Model error for one set of parameters, without screen output.
     """
 
-    import lib.wedgex_model_functions as wedgex_model_functions
+    import wedgex.wedgex_model_functions as wedgex_model_functions
     with contextlib.redirect_stdout(open(os.devnull, 'w')):
         return wedgex_model_functions.compare_modelled_and_measured_ages(params, *args)
 
 
 def main():
     ns = load_setup()
-    from lib.xsections import find_calibration_file, read_best_calibration
+    from wedgex.xsections import find_calibration_file, read_best_calibration
 
     xsection, metric = ns['xsection'], ns['calibration_metric']
     params_to_change = ns['params_to_change']

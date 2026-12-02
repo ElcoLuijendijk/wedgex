@@ -37,17 +37,17 @@ import scipy.stats
 import astropy.units as u
 
 # equations for particle trajectories
-import lib.wedgeqs as wedgeqs
+import wedgex.wedgeqs as wedgeqs
 
 # settings of the cross-sections that can be modelled
-import lib.xsections as xsections
+import wedgex.xsections as xsections
 
 # function wrappers to run multiple models and compare modelled and measured thermochron ages
-import lib.wedgex_model_functions as wedgex_model_functions
+import wedgex.wedgex_model_functions as wedgex_model_functions
 
 # optional: advective-conductive heat flow model, requires FiPy and Gmsh
 try:
-    import lib.heat_flow_model as hf
+    import wedgex.heat_flow_model as hf
 except ImportError:
     print("could not import the heat flow model because FiPy is not installed, only thermal_history_model = 'fixed_gradient' can be used")
 
@@ -287,7 +287,7 @@ random_seed = 1
 
 # ## Cross-section specific settings
 # 
-# Settings that differ between cross-sections. The settings of each cross-section (data file, geometry and age limit of reset ages) are defined in [lib/xsections.py](lib/xsections.py). The cross-section is selected with the variable xsection, or with the environment variable WEDGEX_XSECTION when running the calibration as a script, for instance `WEDGEX_XSECTION=central_nepal python wedgex_calibrate.py`. The thermal parameters are the same for all cross-sections, so that differences in the results reflect the kinematics.
+# Settings that differ between cross-sections. The settings of each cross-section (data file, geometry and age limit of reset ages) are defined in [wedgex/xsections.py](wedgex/xsections.py). The cross-section is selected with the variable xsection, or with the environment variable WEDGEX_XSECTION when running the calibration as a script, for instance `WEDGEX_XSECTION=central_nepal python wedgex_calibrate.py`. The thermal parameters are the same for all cross-sections, so that differences in the results reflect the kinematics.
 
 # In[ ]:
 
@@ -295,7 +295,7 @@ random_seed = 1
 # cross-section to calibrate, kuru_chu is the default case
 xsection = os.environ.get('WEDGEX_XSECTION', 'kuru_chu')
 
-# the settings of each cross-section are defined in lib/xsections.py
+# the settings of each cross-section are defined in wedgex/xsections.py
 settings = xsections.get_xsection_settings(xsection)
 thermochron_data_file = settings['thermochron_data_file']
 L = settings['L'] * u.m

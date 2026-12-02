@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wedgex"
+version = "2.1.0.dev0"
+description = "Analytical solution for the deformation and exhumation of an orogenic wedge, compared with thermochronology data"
+readme = "readme.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE.txt"}
+authors = [{name = "Elco Luijendijk"}]
+dependencies = [
+    "numpy",
+    "scipy",
+    "pandas",
+    "matplotlib",
+    "astropy",
+    "scikit-learn",
+]
+
+[project.optional-dependencies]
+# Jupyter and the widgets of the interactive section of the main notebook
+notebook = ["notebook", "ipywidgets"]
+# two-dimensional numerical heat flow model
+numerical = ["fipy", "gmsh"]
+test = ["pytest"]
+
+[project.scripts]
+wedgex = "wedgex.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/ElcoLuijendijk/wedgex"
+DOI = "https://doi.org/10.5281/zenodo.4571576"
+
+[tool.setuptools]
+packages = ["wedgex"]

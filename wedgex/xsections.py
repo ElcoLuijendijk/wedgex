@@ -83,7 +83,7 @@ REQUIRED_COLUMNS = [
     "age_error_1s",
 ]
 
-# thermochronometers with kinetic parameters in lib/thermochron_functions.py
+# thermochronometers with kinetic parameters in wedgex/thermochron_functions.py
 SUPPORTED_SYSTEMS = ["AFT", "AHe", "ZFT", "ZHe", "MAr"]
 
 
@@ -102,7 +102,7 @@ def get_xsection_settings(xsection: str) -> dict:
     if xsection not in XSECTIONS:
         available = ", ".join(XSECTIONS.keys())
         message = (
-            f"cross-section '{xsection}' is not defined in lib/xsections.py, "
+            f"cross-section '{xsection}' is not defined in wedgex/xsections.py, "
             f"choose one of: {available}"
         )
         raise KeyError(message)

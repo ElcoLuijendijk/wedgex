@@ -21,8 +21,8 @@ from cmcrameri import cm
 
 # the scripts are run from the main wedgex directory, which contains the lib directory
 sys.path.insert(0, os.getcwd())
-import lib.figure_style
-from lib.xsections import find_calibration_file, read_best_calibration
+import wedgex.figure_style
+from wedgex.xsections import find_calibration_file, read_best_calibration
 
 xsections = [('kuru_chu', 'Kuru Chu'), ('central_nepal', 'central Nepal')]
 metrics = [('RMSE', 'RMSE'), ('chisq', r'$\chi^2$')]
@@ -31,9 +31,9 @@ contour_levels = [1.05, 1.1, 1.25]
 # upper limit of the color scale, relative to the minimum model error, which shows the detail near the optimum
 max_relative_error = 3.0
 
-lib.figure_style.set_tektonika_style()
+wedgex.figure_style.set_tektonika_style()
 
-fig, axs = pl.subplots(2, 2, figsize=(lib.figure_style.text_width, lib.figure_style.text_width * 0.8), sharex=True, sharey=True, layout='constrained')
+fig, axs = pl.subplots(2, 2, figsize=(wedgex.figure_style.text_width, wedgex.figure_style.text_width * 0.8), sharex=True, sharey=True, layout='constrained')
 
 for i, (xsection, xs_label) in enumerate(xsections):
     for j, (metric, metric_label) in enumerate(metrics):

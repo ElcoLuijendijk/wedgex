@@ -1,6 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as pl
-import lib.wedgeqs as wedgeqs
+import wedgex.wedgeqs as wedgeqs
 
 t = np.linspace(0, -10e6, 101)
 x0, L = 100e3, 200e3

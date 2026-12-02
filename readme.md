@@ -21,17 +21,31 @@ Click the [Binder](https://mybinder.org/v2/gh/ElcoLuijendijk/wedgex/master?labpa
 
 Run the jupyter notebook [wedgex.ipynb](wedgex.ipynb) to calculate particle trajectories and thermochronometer ages and, optionally, to calibrate parameter values to find the best match to thermochronometer data.
 
-The notebook is organised in three steps. In step 1 you choose the cross-section to model, which sets the geometry of the wedge and the thermochronology data. In step 2 you choose the velocities in the wedge, either the values found by calibrating the model to the data with [wedgex_calibrate.ipynb](wedgex_calibrate.ipynb) or your own values. Step 3 contains the other model settings, which normally do not need to be changed. Two cross-sections are included, `kuru_chu` (eastern Bhutan Himalaya, the default) and `central_nepal`. The settings of each cross-section are defined in [lib/xsections.py](lib/xsections.py), and step 1 of the notebook explains how to add a new cross-section.
+The notebook is organised in three steps. In step 1 you choose the cross-section to model, which sets the geometry of the wedge and the thermochronology data. In step 2 you choose the velocities in the wedge, either the values found by calibrating the model to the data with [wedgex_calibrate.ipynb](wedgex_calibrate.ipynb) or your own values. Step 3 contains the other model settings, which normally do not need to be changed. Two cross-sections are included, `kuru_chu` (eastern Bhutan Himalaya, the default) and `central_nepal`. The settings of each cross-section are defined in [wedgex/xsections.py](wedgex/xsections.py), and step 1 of the notebook explains how to add a new cross-section.
+
+At the end of the notebook you can explore the model with sliders for the velocities in the wedge. The figure of the modelled and measured ages is updated within a second, because it uses a fast one-dimensional thermal model. This needs the module [ipywidgets](https://ipywidgets.readthedocs.io), which is included in the installation below.
+
+### from the command line:
+
+After installing wedgex (see below), the command `wedgex` lists the cross-sections, checks a data file and runs the calibration. Run it from the main wedgex directory:
+
+````bash
+wedgex list
+wedgex check-data my_data.csv --wedge-length 150
+wedgex calibrate --xsection central_nepal --metric chisq --n-jobs 4
+````
+
+`wedgex calibrate --help` shows all calibration options. The calibration can take many hours and each parallel calibration needs about 1.3 GB of memory. Without installing wedgex, use `python -m wedgex` instead of `wedgex`.
 
 
 ### or by running a minimal example:
 
-The wedge exhumation equations are contained in a python module named [lib/wedgeqs.py](lib/wedgeqs.py). See the [minimal_example.py](minimal_example.py) below on how to use the equation to calculate x and y positions of a rock particle inside the wedge over time:
+The wedge exhumation equations are contained in a python module named [wedgex/wedgeqs.py](wedgex/wedgeqs.py). See the [minimal_example.py](minimal_example.py) below on how to use the equation to calculate x and y positions of a rock particle inside the wedge over time:
 
 ````python
 import numpy as np
 import matplotlib.pyplot as pl
-import lib.wedgeqs as wedgeqs
+import wedgex.wedgeqs as wedgeqs
 
 t = np.linspace(0, -10e6, 101)
 x0, L = 100e3, 200e3
@@ -57,18 +71,18 @@ This example is also included as a python script: [minimal_example.py](minimal_e
 * Download the zip file or [clone](https://docs.github.com/en/github/creating-cloning-and-archiving-repositories/cloning-a-repository) the repository.
 * Unzip the file, navigate to the directory and run the minimal example or one of the [Jupyter](https://jupyter.org/) notebooks.
 
-Run the scripts and notebooks from the main wedgex directory, because the Python modules are imported from the [lib](lib) directory.
+Run the scripts and notebooks from the main wedgex directory, which contains the data. The Python modules are in the package [wedgex](wedgex), which can be installed with pip as described below or imported directly from the main wedgex directory.
 
 ### Quick installation, without the numerical heat flow model
 
-Navigate to the wedgex directory in a terminal and install the required modules with pip, preferably in a new [virtual environment](https://docs.python.org/3/library/venv.html):
+Navigate to the wedgex directory in a terminal and install wedgex and the required modules with pip, preferably in a new [virtual environment](https://docs.python.org/3/library/venv.html):
 
 ````bash
-pip install -r requirements.txt
+pip install -e ".[notebook]"
 jupyter notebook wedgex.ipynb
 ````
 
-The notebook then uses a one-dimensional thermal model (`thermal_history_model = '1d_advection'`) instead of the numerical heat flow model, because FiPy and Gmsh are not installed. This is fine for exploring the model, but the modelled ages differ from those of the numerical model, which was used for the published results. See below for the full installation.
+The notebook then uses a one-dimensional thermal model (`thermal_history_model = '1d_advection'`) instead of the numerical heat flow model, because FiPy and Gmsh are not installed. This is fine for exploring the model, but the modelled ages can differ considerably from those of the numerical model, which was used for the published results. For the full installation including the numerical model, use `pip install -e ".[notebook,numerical]"`, which installs FiPy and Gmsh with pip, or the conda environment described below.
 
 ### Your own data
 
@@ -79,9 +93,9 @@ The thermochronology data of a cross-section are stored in a csv file, with one 
 
 The minimal example only requires [numpy](https://numpy.org/) and [matplotlib](https://matplotlib.org/).
 
-The notebooks require in addition [pandas](https://pandas.pydata.org/), [scipy](https://www.scipy.org/), [scikit-learn](https://scikit-learn.org), [astropy](https://www.astropy.org/), and [Jupyter](https://jupyter.org/) to run the notebooks. The colormap package [cmcrameri](https://pypi.org/project/cmcrameri/) is optional. The notebooks in the [utilities](utilities) directory, which are used to extract the thermochronology data along the cross-section and to create a location map, also need [geopandas](https://geopandas.org), [shapely](https://shapely.readthedocs.io), [pyproj](https://pyproj4.github.io/pyproj/) and [cartopy](https://scitools.org.uk/cartopy/). These are not included in the conda environment file below.
+The notebooks require in addition [ipywidgets](https://ipywidgets.readthedocs.io), [pandas](https://pandas.pydata.org/), [scipy](https://www.scipy.org/), [scikit-learn](https://scikit-learn.org), [astropy](https://www.astropy.org/), and [Jupyter](https://jupyter.org/) to run the notebooks. The colormap package [cmcrameri](https://pypi.org/project/cmcrameri/) is optional. The notebooks in the [utilities](utilities) directory, which are used to extract the thermochronology data along the cross-section and to create a location map, also need [geopandas](https://geopandas.org), [shapely](https://shapely.readthedocs.io), [pyproj](https://pyproj4.github.io/pyproj/) and [cartopy](https://scitools.org.uk/cartopy/). These are not included in the conda environment file below.
 
-The numerical heat flow model ([lib/heat_flow_model.py](lib/heat_flow_model.py)), which is used to calculate the temperature field of the wedge in the main notebook, requires [FiPy](https://www.ctcms.nist.gov/fipy/) and the mesh generator [Gmsh](https://gmsh.info/). The heat flow model is optional: without FiPy and Gmsh the main notebook automatically uses a one-dimensional thermal model (`thermal_history_model = '1d_advection'`). A fixed geothermal gradient (`'fixed_gradient'`) is also available.
+The numerical heat flow model ([wedgex/heat_flow_model.py](wedgex/heat_flow_model.py)), which is used to calculate the temperature field of the wedge in the main notebook, requires [FiPy](https://www.ctcms.nist.gov/fipy/) and the mesh generator [Gmsh](https://gmsh.info/). The heat flow model is optional: without FiPy and Gmsh the main notebook automatically uses a one-dimensional thermal model (`thermal_history_model = '1d_advection'`). A fixed geothermal gradient (`'fixed_gradient'`) is also available.
 
 
 ## Installing the heat flow model

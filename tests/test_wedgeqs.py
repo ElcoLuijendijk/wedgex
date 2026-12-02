@@ -13,7 +13,7 @@ import pytest
 # add the main wedgex directory to the path, so that the lib directory can be imported
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import lib.wedgeqs as wedgeqs
+import wedgex.wedgeqs as wedgeqs
 
 
 # maximum allowed relative difference in particle depth (percent), the value in the manuscript plus a small margin

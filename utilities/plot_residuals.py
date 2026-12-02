@@ -18,7 +18,7 @@ import pandas as pd
 
 # the scripts are run from the main wedgex directory, which contains the lib directory
 sys.path.insert(0, os.getcwd())
-import lib.figure_style
+import wedgex.figure_style
 
 runs = [('kuru_chu', 'RMSE', 'Kuru Chu'), ('central_nepal', 'RMSE', 'central Nepal')]
 
@@ -29,9 +29,9 @@ fault_positions = {'kuru_chu': {}, 'central_nepal': {}}
 markers = {'AFT': 'o', 'ZHe': 's', 'MAr': '^'}
 colors = {'AFT': 'tab:blue', 'ZHe': 'tab:green', 'MAr': 'tab:orange'}
 
-lib.figure_style.set_tektonika_style()
+wedgex.figure_style.set_tektonika_style()
 
-fig, axs = pl.subplots(len(runs), 1, figsize=(lib.figure_style.text_width, 2.5 * len(runs)), sharex=True)
+fig, axs = pl.subplots(len(runs), 1, figsize=(wedgex.figure_style.text_width, 2.5 * len(runs)), sharex=True)
 
 for ax, (xsection, metric, label) in zip(axs, runs):
     fn = 'data/modelled_thermochron_data_%s_%s.csv' % (xsection, metric)

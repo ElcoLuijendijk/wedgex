@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.gridspec import GridSpec
 
-from lib import wedgex_model_functions
+from wedgex import wedgex_model_functions
 
 DEGREE_SYMBOL = chr(176)
 
@@ -373,6 +373,7 @@ def plot_model_results(
     legend_fontsize: str = "small",
     distance_column: str = "projected_distance_along_xsection",
     system_column: str = "system",
+    show_uncertainty_range: bool = True,
 ) -> pl.Figure:
     """Show the modelled and measured ages and the particle trajectories.
 
@@ -412,6 +413,7 @@ def plot_model_results(
         legend_fontsize: Font size of the legends.
         distance_column: Column with the distance to the tip of the wedge.
         system_column: Column with the name of the thermochronometer.
+        show_uncertainty_range: Show the range of the modelled ages.
 
     Returns:
         The figure, with the ages and exhumation rate in the upper panel and the
@@ -438,28 +440,29 @@ def plot_model_results(
         ages_best = modelled_ages[:, i].to(u.yr).value / 1e6
         ages_min = modelled_ages_min[:, i].to(u.yr).value / 1e6
         ages_max = modelled_ages_max[:, i].to(u.yr).value / 1e6
-        lt_range = axs[0].fill_between(
-            x0s_km,
-            ages_min,
-            ages_best,
-            color=color2,
-            alpha=0.7,
-            edgecolor=color,
-            ls="--",
-        )
-        axs[0].fill_between(
-            x0s_km,
-            ages_best,
-            ages_max,
-            color=color2,
-            alpha=0.7,
-            edgecolor=color,
-            ls="--",
-        )
+        if show_uncertainty_range:
+            lt_range = axs[0].fill_between(
+                x0s_km,
+                ages_min,
+                ages_best,
+                color=color2,
+                alpha=0.7,
+                edgecolor=color,
+                ls="--",
+            )
+            axs[0].fill_between(
+                x0s_km,
+                ages_best,
+                ages_max,
+                color=color2,
+                alpha=0.7,
+                edgecolor=color,
+                ls="--",
+            )
         (lt,) = axs[0].plot(x0s_km, ages_best, color=color)
         legs.append(lt)
         labels.append(f"{thc} model")
-        if thc == thermochron_systems[-1]:
+        if show_uncertainty_range and thc == thermochron_systems[-1]:
             legs.append(lt_range)
             labels.append("uncertainty range")
 

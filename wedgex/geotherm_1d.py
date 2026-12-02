@@ -1,14 +1,14 @@
 """
 Steady-state one-dimensional geotherms with vertical advection, an approximation of the temperature field of the wedge that does not require the numerical heat flow model.
 
-Each vertical column of the model domain is divided into two layers: the wedge, in which rocks move towards the land surface with the local erosion rate, and the downgoing plate below the basal detachment, in which heat is transported by conduction only. The downgoing plate moves mostly parallel to the detachment, and a vertical velocity in this layer would result in unrealistically high temperatures in a one-dimensional model. The temperature in each layer follows from the steady-state advection-conduction equation with exponentially decreasing radiogenic heat production, which has a closed-form solution. This extends the solution of Bredehoeft and Papadopulos (1965) for a single layer without heat production. The temperature is fixed at the land surface and at the base of the model domain, and temperature and conductive heat flow are continuous at the basal detachment. The boundary conditions are the same as in the numerical model in lib/heat_flow_model.py. Lateral conduction and horizontal advection of heat are not included. Because the horizontal advection of cold material into the wedge is ignored, the approximation overestimates temperatures in the interior of the wedge. A comparison with the numerical model showed differences of up to about 20 percent for an erosion rate of about 1.5 mm/yr (Kuru Chu cross-section), but up to a factor of two for erosion rates of 2 to 3 mm/yr (central Nepal cross-section).
+Each vertical column of the model domain is divided into two layers: the wedge, in which rocks move towards the land surface with the local erosion rate, and the downgoing plate below the basal detachment, in which heat is transported by conduction only. The downgoing plate moves mostly parallel to the detachment, and a vertical velocity in this layer would result in unrealistically high temperatures in a one-dimensional model. The temperature in each layer follows from the steady-state advection-conduction equation with exponentially decreasing radiogenic heat production, which has a closed-form solution. This extends the solution of Bredehoeft and Papadopulos (1965) for a single layer without heat production. The temperature is fixed at the land surface and at the base of the model domain, and temperature and conductive heat flow are continuous at the basal detachment. The boundary conditions are the same as in the numerical model in wedgex/heat_flow_model.py. Lateral conduction and horizontal advection of heat are not included. Because the horizontal advection of cold material into the wedge is ignored, the approximation overestimates temperatures in the interior of the wedge. A comparison with the numerical model showed differences of up to about 20 percent for an erosion rate of about 1.5 mm/yr (Kuru Chu cross-section), but up to a factor of two for erosion rates of 2 to 3 mm/yr (central Nepal cross-section).
 
 All variables are in SI units, without astropy units.
 """
 
 import numpy as np
 
-import lib.wedgeqs as wedgeqs
+import wedgex.wedgeqs as wedgeqs
 
 
 def homogeneous_solution(s, u, kappa):
@@ -145,7 +145,7 @@ def wedge_temperature(x, y, alpha, beta, L, vc, vd, vxa, vya,
     """
     Temperature at points (x, y) in the wedge, using a one-dimensional advective geotherm for each vertical column.
 
-    The upward velocity in the wedge is the erosion rate at the land surface above each point, which in steady state equals vy - alpha vx at the surface. Below the detachment heat is transported by conduction only. The geometry and boundary conditions follow lib/heat_flow_model.py: the base of the model domain is a distance Ly below the basal detachment, where the temperature equals lab_temp.
+    The upward velocity in the wedge is the erosion rate at the land surface above each point, which in steady state equals vy - alpha vx at the surface. Below the detachment heat is transported by conduction only. The geometry and boundary conditions follow wedgex/heat_flow_model.py: the base of the model domain is a distance Ly below the basal detachment, where the temperature equals lab_temp.
 
     Parameters
     ----------
