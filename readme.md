@@ -1,6 +1,6 @@
 # Wedgex
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.4571576.svg)](https://doi.org/10.5281/zenodo.4571576)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.4571576.svg)](https://doi.org/10.5281/zenodo.4571576) [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/ElcoLuijendijk/wedgex/master?labpath=wedgex.ipynb)
 
 ## Introduction
 
@@ -12,6 +12,10 @@ Conceptual model of an orogenic wedge  |  Modelled particle trajectories, exhuma
 
 
 ## Getting started
+
+### in your browser, without installing anything:
+
+Click the [Binder](https://mybinder.org/v2/gh/ElcoLuijendijk/wedgex/master?labpath=wedgex.ipynb) badge at the top of this page. This opens the notebook [wedgex.ipynb](wedgex.ipynb) on [mybinder.org](https://mybinder.org), with all modules installed, including FiPy and Gmsh for the numerical heat flow model. Starting Binder can take several minutes the first time. Binder sessions are temporary: download any files that you want to keep before closing the browser.
 
 ### with a Jupyter notebook:
 
@@ -55,6 +59,21 @@ This example is also included as a python script: [minimal_example.py](minimal_e
 
 Run the scripts and notebooks from the main wedgex directory, because the Python modules are imported from the [lib](lib) directory.
 
+### Quick installation, without the numerical heat flow model
+
+Navigate to the wedgex directory in a terminal and install the required modules with pip, preferably in a new [virtual environment](https://docs.python.org/3/library/venv.html):
+
+````bash
+pip install -r requirements.txt
+jupyter notebook wedgex.ipynb
+````
+
+The notebook then uses a one-dimensional thermal model (`thermal_history_model = '1d_advection'`) instead of the numerical heat flow model, because FiPy and Gmsh are not installed. This is fine for exploring the model, but the modelled ages differ from those of the numerical model, which was used for the published results. See below for the full installation.
+
+### Your own data
+
+The thermochronology data of a cross-section are stored in a csv file, with one row per age. The file [data/thermochron_data_template.csv](data/thermochron_data_template.csv) shows the required columns. The data are checked when the notebook reads them: missing columns or invalid values stop the notebook with a message that says which lines to correct, and samples outside the wedge or unknown thermochronometers give a warning. Step 1 of the notebook explains how to add a new cross-section.
+
 
 ## Required Python modules
 
@@ -62,7 +81,7 @@ The minimal example only requires [numpy](https://numpy.org/) and [matplotlib](h
 
 The notebooks require in addition [pandas](https://pandas.pydata.org/), [scipy](https://www.scipy.org/), [scikit-learn](https://scikit-learn.org), [astropy](https://www.astropy.org/), and [Jupyter](https://jupyter.org/) to run the notebooks. The colormap package [cmcrameri](https://pypi.org/project/cmcrameri/) is optional. The notebooks in the [utilities](utilities) directory, which are used to extract the thermochronology data along the cross-section and to create a location map, also need [geopandas](https://geopandas.org), [shapely](https://shapely.readthedocs.io), [pyproj](https://pyproj4.github.io/pyproj/) and [cartopy](https://scitools.org.uk/cartopy/). These are not included in the conda environment file below.
 
-The numerical heat flow model ([lib/heat_flow_model.py](lib/heat_flow_model.py)), which is used to calculate the temperature field of the wedge in the main notebook, requires [FiPy](https://www.ctcms.nist.gov/fipy/) and the mesh generator [Gmsh](https://gmsh.info/). The heat flow model is optional: without FiPy and Gmsh you can set `thermal_history_model = 'fixed_gradient'` in the notebooks to use a fixed geothermal gradient instead.
+The numerical heat flow model ([lib/heat_flow_model.py](lib/heat_flow_model.py)), which is used to calculate the temperature field of the wedge in the main notebook, requires [FiPy](https://www.ctcms.nist.gov/fipy/) and the mesh generator [Gmsh](https://gmsh.info/). The heat flow model is optional: without FiPy and Gmsh the main notebook automatically uses a one-dimensional thermal model (`thermal_history_model = '1d_advection'`). A fixed geothermal gradient (`'fixed_gradient'`) is also available.
 
 
 ## Installing the heat flow model
@@ -84,6 +103,7 @@ Note the following:
 
 * FiPy runs Gmsh as a separate program and uses the first `gmsh` that it finds on your system path. Always activate the environment before starting Jupyter, otherwise FiPy may use an older Gmsh version that is installed elsewhere on your computer. You can check which version is used by typing `gmsh --version` in the activated environment.
 * On macOS the operating system may block Gmsh the first time it runs, because it is not signed by a registered Apple developer. FiPy then reports the misleading error `Gmsh version must be >= 2.0`. To solve this, open System Settings, go to Privacy & Security, click Allow Anyway next to the message about gmsh, and run `gmsh --version` once in a terminal.
+* The file [binder/environment.yml](binder/environment.yml) is a copy of this environment file, which is used by Binder. Keep the dependencies in both files the same.
 * The file [fipy_environment/scipy-environment.yml](fipy_environment/scipy-environment.yml) contains only the dependencies of FiPy itself, without FiPy and the other modules used by wedgex.
 
 ## Testing

@@ -582,8 +582,12 @@ def plot_model_results(
         ix = df[system_column] == thc
         if np.any(ix):
             labels_tc.append(f"{thc} data location")
-            # samples without a reported elevation are shown at the surface of the wedge
-            sample_elevation = df.loc[ix, "elevation"].copy()
+            # samples without a reported elevation are shown at the surface of the
+            # wedge, the elevation column is optional
+            if "elevation" in df.columns:
+                sample_elevation = df.loc[ix, "elevation"].copy()
+            else:
+                sample_elevation = pd.Series(np.nan, index=df.index[ix])
             no_elevation = sample_elevation.isna()
             sample_elevation[no_elevation] = (
                 alpha * df.loc[ix, distance_column][no_elevation]

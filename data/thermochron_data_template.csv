@@ -1,0 +1,4 @@
+sample,system,age,age_error_1s,projected_distance_along_xsection,elevation,reference
+example_1,AFT,3.2,0.4,25000,850,made-up example values
+example_2,ZHe,6.1,0.6,48000,1400,made-up example values
+example_3,MAr,11.5,0.3,90000,3200,made-up example values

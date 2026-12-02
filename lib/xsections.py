@@ -12,7 +12,9 @@ thermochron_data_file: csv file with one row per thermochronology age. The file 
 the columns projected_distance_along_xsection (distance of the sample to the tip of
 the wedge, in m), system (the thermochronometer, AFT, ZHe or MAr), age and
 age_error_1s (both in Ma). See utilities/extract_xsection_data.ipynb and
-utilities/prepare_central_nepal_data.py for two ways to make this file.
+utilities/prepare_central_nepal_data.py for two ways to make this file, and
+data/thermochron_data_template.csv for an example. The optional column elevation (m)
+is used to show the samples in the figures.
 
 L: length of the wedge, measured horizontally from the tip of the wedge (m).
 
@@ -39,6 +41,7 @@ import glob
 import math
 import os
 
+import numpy as np
 import pandas as pd
 
 XSECTIONS = {
@@ -70,6 +73,18 @@ XSECTIONS = {
         "reset_age_limit": 30.0,
     },
 }
+
+
+# columns that the thermochronology data file needs
+REQUIRED_COLUMNS = [
+    "projected_distance_along_xsection",
+    "system",
+    "age",
+    "age_error_1s",
+]
+
+# thermochronometers with kinetic parameters in lib/thermochron_functions.py
+SUPPORTED_SYSTEMS = ["AFT", "AHe", "ZFT", "ZHe", "MAr"]
 
 
 def get_xsection_settings(xsection: str) -> dict:
@@ -116,10 +131,105 @@ def describe_xsections() -> str:
     return "\n".join(lines)
 
 
+def check_thermochron_data(
+    df: pd.DataFrame,
+    wedge_length: float | None = None,
+    modelled_systems: list | None = None,
+) -> list:
+    """Check the thermochronology data for problems that would stop or distort a model.
+
+    Args:
+        df: Thermochronology data, as read from the csv file.
+        wedge_length: Length of the wedge (m). Samples outside the wedge are
+            reported when given.
+        modelled_systems: Names of the thermochronometers that are modelled.
+            Samples of other thermochronometers are reported when given.
+
+    Returns:
+        Warnings, as a list of sentences. Problems that do not stop the model are
+        reported here.
+
+    Raises:
+        ValueError: If columns are missing, or if the distance, age or age
+            uncertainty of a sample is missing or not a valid number.
+    """
+    missing_columns = [c for c in REQUIRED_COLUMNS if c not in df.columns]
+    if missing_columns:
+        message = (
+            f"the thermochronology data file misses the columns {missing_columns}. "
+            f"The file needs the columns {REQUIRED_COLUMNS}, see "
+            "data/thermochron_data_template.csv for an example."
+        )
+        raise ValueError(message)
+
+    # line numbers in the csv file, the first line contains the column names
+    line_numbers = df.index.to_numpy() + 2
+
+    def lines(bad: np.ndarray) -> list:
+        return [int(n) for n in line_numbers[bad]]
+
+    errors = []
+    numbers = {}
+    for column in ["projected_distance_along_xsection", "age", "age_error_1s"]:
+        numbers[column] = pd.to_numeric(df[column], errors="coerce")
+        bad = numbers[column].isna().to_numpy()
+        if bad.any():
+            errors.append(
+                f"column {column} has missing or non-numeric values on lines "
+                f"{lines(bad)}"
+            )
+    bad = df["system"].isna().to_numpy()
+    if bad.any():
+        errors.append(f"column system has missing values on lines {lines(bad)}")
+    bad = (numbers["age_error_1s"] <= 0).to_numpy()
+    if bad.any():
+        errors.append(
+            "the age uncertainty age_error_1s must be larger than zero, "
+            f"which is not the case on lines {lines(bad)}"
+        )
+    bad = (numbers["age"] < 0).to_numpy()
+    if bad.any():
+        errors.append(f"negative ages on lines {lines(bad)}")
+    if errors:
+        raise ValueError("problems in the thermochronology data:\n" + "\n".join(errors))
+
+    warnings = []
+    systems = list(df["system"].unique())
+    unsupported = [x for x in systems if x not in SUPPORTED_SYSTEMS]
+    if unsupported:
+        warnings.append(
+            f"the thermochronometers {unsupported} are not known to wedgex, which "
+            f"has kinetic parameters for {SUPPORTED_SYSTEMS}. Check the spelling in "
+            "the column system."
+        )
+    if modelled_systems is not None:
+        not_modelled = [x for x in systems if x not in modelled_systems]
+        if not_modelled:
+            warnings.append(
+                f"the data contain ages of {not_modelled}, which are not in "
+                "thermochron_systems. These ages are not used."
+            )
+    distance = df["projected_distance_along_xsection"]
+    outside = (distance < 0).sum()
+    if wedge_length is not None:
+        outside += (distance > wedge_length).sum()
+    if outside > 0:
+        warnings.append(
+            f"{outside} samples lie outside the wedge, i.e. at a negative distance "
+            "or further from the tip than the length of the wedge. Check the "
+            "distances, which should be in m, and the length of the wedge."
+        )
+    return warnings
+
+
 def load_thermochron_data(
-    filename: str, reset_age_limit: float | None = None, verbose: bool = True
+    filename: str,
+    reset_age_limit: float | None = None,
+    wedge_length: float | None = None,
+    modelled_systems: list | None = None,
+    verbose: bool = True,
 ) -> pd.DataFrame:
-    """Read the thermochronology data of a cross-section.
+    """Read and check the thermochronology data of a cross-section.
 
     Args:
         filename: csv file with one row per thermochronology age, see the
@@ -127,15 +237,28 @@ def load_thermochron_data(
         reset_age_limit: Ages that are equal to or older than this value (Ma) are
             regarded as not reset in the wedge and are removed. Use None to keep
             all ages.
-        verbose: Print which thermochronometers are in the file and which ages are
-            removed.
+        wedge_length: Length of the wedge (m), used to check the sample locations.
+        modelled_systems: Names of the thermochronometers that are modelled. Ages
+            of other thermochronometers are removed. Use None to keep all ages.
+        verbose: Print which thermochronometers are in the file, which ages are
+            removed and the warnings of the data check.
 
     Returns:
         Table with the thermochronology data.
+
+    Raises:
+        ValueError: If the data contain problems that stop the model, see
+            check_thermochron_data.
     """
     df = pd.read_csv(filename)
+    warnings = check_thermochron_data(df, wedge_length, modelled_systems)
     if verbose:
-        print("thermochron data systems in file: ", df["system"].unique())
+        print("thermochron data systems in file: ", list(df["system"].unique()))
+        for warning in warnings:
+            print("warning: " + warning)
+
+    if modelled_systems is not None:
+        df = df[df["system"].isin(modelled_systems)]
 
     if reset_age_limit is not None:
         not_reset = df["age"] >= reset_age_limit

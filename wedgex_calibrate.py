@@ -370,7 +370,8 @@ print('timesteps (yr):\n', t / 1e6)
 
 
 df = xsections.load_thermochron_data(thermochron_data_file,
-                                     reset_age_limit if remove_non_reset_ages is True else None)
+                                     reset_age_limit if remove_non_reset_ages is True else None,
+                                     wedge_length=L.to(u.m).value, modelled_systems=thermochron_systems)
 
 
 # ## Get sample data
