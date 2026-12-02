@@ -21,7 +21,7 @@ Click the [Binder](https://mybinder.org/v2/gh/ElcoLuijendijk/wedgex/master?labpa
 
 Run the jupyter notebook [wedgex.ipynb](wedgex.ipynb) to calculate particle trajectories and thermochronometer ages and, optionally, to calibrate parameter values to find the best match to thermochronometer data.
 
-The notebook is organised in three steps. In step 1 you choose the cross-section to model, which sets the geometry of the wedge and the thermochronology data. In step 2 you choose the velocities in the wedge, either the values found by calibrating the model to the data with [wedgex_calibrate.ipynb](wedgex_calibrate.ipynb) or your own values. Step 3 contains the other model settings, which normally do not need to be changed. Two cross-sections are included, `kuru_chu` (eastern Bhutan Himalaya, the default) and `central_nepal`. The settings of each cross-section are defined in [wedgex/xsections.py](wedgex/xsections.py), and step 1 of the notebook explains how to add a new cross-section.
+The notebook is organised in three steps. In step 1 you choose the cross-section to model, which sets the geometry of the wedge and the thermochronology data. In step 2 you choose the velocities in the wedge, either the values found by calibrating the model to the data with [wedgex_calibrate.ipynb](wedgex_calibrate.ipynb) or your own values. Step 3 contains the other model settings, which normally do not need to be changed. Two cross-sections are included, `kuru_chu` (eastern Bhutan Himalaya, the default) and `central_nepal`. The settings of each cross-section are stored in a small text file in the directory [xsections](xsections), for instance [xsections/kuru_chu.toml](xsections/kuru_chu.toml), and the section [Your own data](#your-own-data) below explains how to add a new cross-section.
 
 At the end of the notebook you can explore the model with sliders for the velocities in the wedge. The figure of the modelled and measured ages is updated within a second, because it uses a fast one-dimensional thermal model. This needs the module [ipywidgets](https://ipywidgets.readthedocs.io), which is included in the installation below.
 
@@ -86,6 +86,26 @@ The notebook then uses a one-dimensional thermal model (`thermal_history_model =
 
 ### Your own data
 
+To model your own cross-section, you need a csv file with the thermochronology data and a settings file for the cross-section. Run the following commands from the main wedgex directory.
+
+1. Calculate the distance of each sample to the tip of the wedge. Start with a csv file with one row per age and the columns `longitude`, `latitude`, `system` (`AFT`, `ZHe` or `MAr`), `age` and `age_error_1s` (both in Ma), and a line in a GeoJSON file or in a csv file with the columns `longitude` and `latitude`. The line is either the trace of the frontal thrust, and the distance is the shortest distance of each sample to the thrust (as for the central Nepal data):
+
+   ````bash
+   wedgex project-data my_samples.csv frontal_thrust.geojson --mode front
+   ````
+
+   or a cross-section line that starts at the tip of the wedge, and the distance is measured along this line after projecting the samples onto it (as for the Kuru Chu data). Samples further than `--max-distance` km from the line are left out:
+
+   ````bash
+   wedgex project-data my_samples.csv section_line.geojson --mode section --max-distance 15
+   ````
+
+   This writes `my_samples_projected.csv`, with the distance in m in the column `projected_distance_along_xsection`. This step needs the module [pyproj](https://pyproj4.github.io/pyproj/), which you can install with `pip install -e ".[projection]"`. A shapefile can be converted to GeoJSON in QGIS (Export, Save Features As).
+
+2. Copy [xsections/kuru_chu.toml](xsections/kuru_chu.toml) to a new file, for instance `xsections/my_section.toml`, and change the settings: the description, the data file, the length of the wedge, the slopes of the surface and the basal detachment (in m/m or in degrees) and the age above which ages are regarded as not reset in the wedge. The name of the file, `my_section`, is the name of the new cross-section.
+
+3. Check the data with `wedgex check-data --xsection my_section`, select the cross-section in the notebook with `xsection = 'my_section'` and find the velocities that fit the data best with `wedgex calibrate --xsection my_section`.
+
 The thermochronology data of a cross-section are stored in a csv file, with one row per age. The file [data/thermochron_data_template.csv](data/thermochron_data_template.csv) shows the required columns. The data are checked when the notebook reads them: missing columns or invalid values stop the notebook with a message that says which lines to correct, and samples outside the wedge or unknown thermochronometers give a warning. Step 1 of the notebook explains how to add a new cross-section.
 
 
@@ -93,7 +113,7 @@ The thermochronology data of a cross-section are stored in a csv file, with one 
 
 The minimal example only requires [numpy](https://numpy.org/) and [matplotlib](https://matplotlib.org/).
 
-The notebooks require in addition [ipywidgets](https://ipywidgets.readthedocs.io), [pandas](https://pandas.pydata.org/), [scipy](https://www.scipy.org/), [scikit-learn](https://scikit-learn.org), [astropy](https://www.astropy.org/), and [Jupyter](https://jupyter.org/) to run the notebooks. The colormap package [cmcrameri](https://pypi.org/project/cmcrameri/) is optional. The notebooks in the [utilities](utilities) directory, which are used to extract the thermochronology data along the cross-section and to create a location map, also need [geopandas](https://geopandas.org), [shapely](https://shapely.readthedocs.io), [pyproj](https://pyproj4.github.io/pyproj/) and [cartopy](https://scitools.org.uk/cartopy/). These are not included in the conda environment file below.
+The notebooks require in addition [ipywidgets](https://ipywidgets.readthedocs.io), [pandas](https://pandas.pydata.org/), [scipy](https://www.scipy.org/), [scikit-learn](https://scikit-learn.org), [astropy](https://www.astropy.org/), and [Jupyter](https://jupyter.org/) to run the notebooks. The colormap package [cmcrameri](https://pypi.org/project/cmcrameri/) is optional. The command `wedgex project-data` needs [pyproj](https://pyproj4.github.io/pyproj/). The notebooks in the [utilities](utilities) directory, which are used to extract the thermochronology data along the cross-section and to create a location map, also need [geopandas](https://geopandas.org), [shapely](https://shapely.readthedocs.io), [pyproj](https://pyproj4.github.io/pyproj/) and [cartopy](https://scitools.org.uk/cartopy/). These are not included in the conda environment file below.
 
 The numerical heat flow model ([wedgex/heat_flow_model.py](wedgex/heat_flow_model.py)), which is used to calculate the temperature field of the wedge in the main notebook, requires [FiPy](https://www.ctcms.nist.gov/fipy/) and the mesh generator [Gmsh](https://gmsh.info/). The heat flow model is optional: without FiPy and Gmsh the main notebook automatically uses a one-dimensional thermal model (`thermal_history_model = '1d_advection'`). A fixed geothermal gradient (`'fixed_gradient'`) is also available.
 

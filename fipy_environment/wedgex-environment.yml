@@ -20,6 +20,7 @@ dependencies:
   - cmcrameri
   - jupyter
   - ipywidgets
+  - pyproj
   - nbconvert
   - ipykernel
   - pytest

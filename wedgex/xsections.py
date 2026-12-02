@@ -1,37 +1,35 @@
 """Settings of the cross-sections that can be modelled with wedgex.
 
-Each cross-section is an entry in the dictionary XSECTIONS. The key is the short name
-that is used to select the cross-section in the notebooks, for instance
-xsection = 'kuru_chu', and in the names of the output files. Each entry contains:
+Each cross-section is defined by a settings file in the directory xsections, for
+instance xsections/kuru_chu.toml. The name of the file without .toml is the short
+name that is used to select the cross-section in the notebooks, for instance
+xsection = 'kuru_chu', on the command line and in the names of the output files. To
+add a new cross-section, copy one of these files and change the settings. The file
+xsections/kuru_chu.toml explains each setting:
 
 description: one line that describes the location of the cross-section.
 
 references: the sources of the geometry and the data.
 
-thermochron_data_file: csv file with one row per thermochronology age. The file needs
-the columns projected_distance_along_xsection (distance of the sample to the tip of
-the wedge, in m), system (the thermochronometer, AFT, ZHe or MAr), age and
-age_error_1s (both in Ma). See utilities/extract_xsection_data.ipynb and
-utilities/prepare_central_nepal_data.py for two ways to make this file, and
-data/thermochron_data_template.csv for an example. The optional column elevation (m)
-is used to show the samples in the figures.
+thermochron_data_file: csv file with one row per thermochronology age, relative to
+the main wedgex directory. See data/thermochron_data_template.csv for the format.
 
-L: length of the wedge, measured horizontally from the tip of the wedge (m).
+wedge_length_km: length of the wedge, measured horizontally from the tip (km).
 
-alpha: slope of the topographic surface, as elevation gain per horizontal distance
-(m/m). This value is positive, the surface rises away from the wedge tip.
+alpha or surface_slope_degrees: slope of the topographic surface, in m/m or in
+degrees. This value is positive, the surface rises away from the wedge tip.
 
-beta: slope of the basal detachment, as depth gain per horizontal distance (m/m).
-This value is negative, the detachment deepens away from the wedge tip.
+beta or detachment_dip_degrees: slope of the basal detachment, as a negative value in
+m/m (the detachment deepens away from the wedge tip) or as a positive dip in degrees.
 
-reset_age_limit: ages that are equal to or older than this value (Ma) are regarded as
-not reset in the wedge and are removed before the model is compared to the data.
+reset_age_limit_Ma: ages that are equal to or older than this value (Ma) are regarded
+as not reset in the wedge and are removed before the model is compared to the data.
 
-The thermal parameters and the kinematic parameters (the velocities) are not part of
-these settings. The velocities are either calibrated with wedgex_calibrate.ipynb or
+The settings are returned as a dictionary with the keys description, references,
+thermochron_data_file, L (m), alpha (m/m), beta (m/m), reset_age_limit (Ma) and
+settings_file. The thermal parameters and the velocities are not part of these
+settings. The velocities are either calibrated with wedgex_calibrate.ipynb or
 specified by the user in the main notebook wedgex.ipynb.
-
-To add a new cross-section, add an entry with the same keys to XSECTIONS.
 
 The module also contains functions to read the thermochronology data and the results
 of the calibration.
@@ -40,40 +38,22 @@ of the calibration.
 import glob
 import math
 import os
+import tomllib
 
 import numpy as np
 import pandas as pd
 
-XSECTIONS = {
-    "kuru_chu": {
-        "description": "Kuru Chu cross-section, eastern Bhutan Himalaya",
-        "references": "Long et al. (2012), Coutand et al. (2014), "
-        "McQuarrie and Ehlers (2015)",
-        "thermochron_data_file": "data/thermochron_data_projected.csv",
-        "L": 200e3,
-        "alpha": 0.034,
-        "beta": -0.17,
-        "reset_age_limit": 100.0,
-    },
-    # distance to the Main Frontal Thrust calculated with
-    # utilities/prepare_central_nepal_data.py
-    # the basal slope follows the planar Main Himalayan Thrust with a dip of 10 degrees
-    # the surface slope approximates an elevation of 5 km at 150 km from the Main
-    # Frontal Thrust
-    # MAr ages above 30 Ma are not reset and are removed
-    "central_nepal": {
-        "description": "Central Nepal Himalaya, samples between 84 and 85.7 E, "
-        "distance measured to the Main Frontal Thrust",
-        "references": "compilation of McQuarrie and Ehlers (2017), "
-        "basal dip of 10 degrees of Bollinger et al. (2006)",
-        "thermochron_data_file": "data/thermochron_data_central_nepal_projected.csv",
-        "L": 200e3,
-        "alpha": 0.033,
-        "beta": -0.176,
-        "reset_age_limit": 30.0,
-    },
-}
+# directory with the settings files of the cross-sections, relative to the main
+# wedgex directory
+XSECTION_DIR = "xsections"
 
+REQUIRED_SETTINGS = [
+    "description",
+    "references",
+    "thermochron_data_file",
+    "wedge_length_km",
+    "reset_age_limit_Ma",
+]
 
 # columns that the thermochronology data file needs
 REQUIRED_COLUMNS = [
@@ -87,40 +67,137 @@ REQUIRED_COLUMNS = [
 SUPPORTED_SYSTEMS = ["AFT", "AHe", "ZFT", "ZHe", "MAr"]
 
 
-def get_xsection_settings(xsection: str) -> dict:
+def read_xsection_file(filename: str) -> dict:
+    """Read and check the settings file of one cross-section.
+
+    Args:
+        filename: Settings file (.toml) of the cross-section.
+
+    Returns:
+        Dictionary with the settings, with the length of the wedge L in m and the
+        slopes alpha and beta in m/m.
+
+    Raises:
+        ValueError: If settings are missing or have an invalid value. The message
+            names the file and the setting.
+    """
+    with open(filename, "rb") as settings_file:
+        try:
+            raw = tomllib.load(settings_file)
+        except tomllib.TOMLDecodeError as error:
+            message = f"{filename} is not a valid settings file: {error}"
+            raise ValueError(message) from error
+
+    problems = [f"the setting {key} is missing" for key in REQUIRED_SETTINGS]
+    problems = [p for p, key in zip(problems, REQUIRED_SETTINGS) if key not in raw]
+
+    pairs = [("alpha", "surface_slope_degrees"), ("beta", "detachment_dip_degrees")]
+    for slope, degrees in pairs:
+        if (slope in raw) == (degrees in raw):
+            problems.append(f"give either {slope} or {degrees}, but not both")
+    if problems:
+        raise ValueError(f"problems in {filename}: " + "; ".join(problems))
+
+    if "alpha" in raw:
+        alpha = float(raw["alpha"])
+    else:
+        alpha = math.tan(math.radians(raw["surface_slope_degrees"]))
+    if "beta" in raw:
+        beta = float(raw["beta"])
+    else:
+        beta = -math.tan(math.radians(raw["detachment_dip_degrees"]))
+
+    settings = {
+        "description": raw["description"],
+        "references": raw["references"],
+        "thermochron_data_file": raw["thermochron_data_file"],
+        "L": float(raw["wedge_length_km"]) * 1e3,
+        "alpha": alpha,
+        "beta": beta,
+        "reset_age_limit": float(raw["reset_age_limit_Ma"]),
+        "settings_file": filename,
+    }
+
+    checks = [
+        (settings["L"] > 0, "wedge_length_km must be larger than zero"),
+        (alpha > 0, "the surface slope must be positive"),
+        (
+            beta < 0,
+            (
+                "beta must be negative, or detachment_dip_degrees positive, because "
+                "the detachment deepens away from the tip of the wedge"
+            ),
+        ),
+        (settings["reset_age_limit"] > 0, "reset_age_limit_Ma must be positive"),
+    ]
+    problems = [message for ok, message in checks if not ok]
+    if problems:
+        raise ValueError(f"problems in {filename}: " + "; ".join(problems))
+    return settings
+
+
+def load_xsections(directory: str = XSECTION_DIR) -> dict:
+    """Read the settings files of all cross-sections in a directory.
+
+    Args:
+        directory: Directory with one .toml file per cross-section.
+
+    Returns:
+        Dictionary with the name of each cross-section as key and its settings as
+        value, sorted by name.
+    """
+    files = sorted(glob.glob(os.path.join(directory, "*.toml")))
+    names = [os.path.splitext(os.path.basename(f))[0] for f in files]
+    return {name: read_xsection_file(f) for name, f in zip(names, files)}
+
+
+def get_xsection_settings(xsection: str, directory: str = XSECTION_DIR) -> dict:
     """Return the settings of one cross-section.
 
     Args:
-        xsection: Short name of the cross-section, one of the keys of XSECTIONS.
+        xsection: Short name of the cross-section, the name of its settings file
+            without .toml.
+        directory: Directory with the settings files.
 
     Returns:
         Dictionary with the settings of the cross-section.
 
     Raises:
-        KeyError: If the cross-section is not defined in XSECTIONS.
+        KeyError: If there is no settings file for the cross-section.
     """
-    if xsection not in XSECTIONS:
-        available = ", ".join(XSECTIONS.keys())
+    filename = os.path.join(directory, f"{xsection}.toml")
+    if not os.path.exists(filename):
+        files = sorted(glob.glob(os.path.join(directory, "*.toml")))
+        available = ", ".join(os.path.splitext(os.path.basename(f))[0] for f in files)
+        if not available:
+            available = (
+                f"none, the directory {directory} was not found or is empty. Run "
+                "wedgex from the main wedgex directory"
+            )
         message = (
-            f"cross-section '{xsection}' is not defined in wedgex/xsections.py, "
-            f"choose one of: {available}"
+            f"cross-section '{xsection}' not found, there is no file {filename}. "
+            f"Available cross-sections: {available}"
         )
         raise KeyError(message)
-    return XSECTIONS[xsection]
+    return read_xsection_file(filename)
 
 
-def describe_xsections() -> str:
+def describe_xsections(directory: str = XSECTION_DIR) -> str:
     """Return a readable overview of all available cross-sections.
+
+    Args:
+        directory: Directory with the settings files.
 
     Returns:
         Text with one block per cross-section, listing the geometry and data file.
     """
     lines = []
-    for name, settings in XSECTIONS.items():
+    for name, settings in load_xsections(directory).items():
         surface_dip = math.degrees(math.atan(settings["alpha"]))
         basal_dip = math.degrees(math.atan(-settings["beta"]))
         lines.append(f"{name}: {settings['description']}")
         lines.append(f"    references: {settings['references']}")
+        lines.append(f"    settings file: {settings['settings_file']}")
         lines.append(f"    data file: {settings['thermochron_data_file']}")
         lines.append(
             f"    wedge length {settings['L'] / 1e3:0.0f} km, "

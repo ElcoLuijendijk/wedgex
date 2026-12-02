@@ -5,6 +5,10 @@ on:
     branches: [master]
   pull_request:
   workflow_dispatch:
+  # the numerical model takes about an hour on GitHub, so it runs once a week and
+  # when started by hand, not on every push
+  schedule:
+    - cron: "0 3 * * 1"
 
 jobs:
   test:
@@ -18,7 +22,7 @@ jobs:
           python-version: "3.x"
 
       - name: Install wedgex without FiPy and Gmsh
-        run: python -m pip install -e ".[notebook,test]" nbconvert ipykernel
+        run: python -m pip install -e ".[notebook,projection,test]" nbconvert ipykernel
 
       - name: Test analytical solution against numerical particle tracking
         run: python -m pytest tests -v
@@ -29,12 +33,14 @@ jobs:
           wedgex check-data --xsection kuru_chu
           wedgex check-data --xsection central_nepal
           wedgex check-data data/thermochron_data_template.csv --wedge-length 200
+          wedgex project-data data/thermochron_data_central_nepal.csv data/mft_central_nepal.geojson --output projected.csv
 
       - name: Run the main notebook, which falls back to the 1D thermal model
         run: jupyter nbconvert --to notebook --execute wedgex.ipynb --output executed.ipynb --ExecutePreprocessor.timeout=1800
 
   numerical:
     name: notebook with the numerical thermal model (FiPy and Gmsh)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

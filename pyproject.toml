@@ -7,7 +7,7 @@ name = "wedgex"
 version = "2.1.0.dev0"
 description = "Analytical solution for the deformation and exhumation of an orogenic wedge, compared with thermochronology data"
 readme = "readme.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = {file = "LICENSE.txt"}
 authors = [{name = "Elco Luijendijk"}]
 dependencies = [
@@ -24,6 +24,8 @@ dependencies = [
 notebook = ["notebook", "ipywidgets"]
 # two-dimensional numerical heat flow model
 numerical = ["fipy", "gmsh"]
+# distance of samples to the tip of the wedge, for wedgex project-data
+projection = ["pyproj"]
 test = ["pytest"]
 
 [project.scripts]

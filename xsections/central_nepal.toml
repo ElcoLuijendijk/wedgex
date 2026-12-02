@@ -1,0 +1,22 @@
+# Settings of the central Nepal cross-section, see kuru_chu.toml for an explanation of
+# each setting.
+
+description = "Central Nepal Himalaya, samples between 84 and 85.7 E, distance measured to the Main Frontal Thrust"
+
+references = "compilation of McQuarrie and Ehlers (2017), basal dip of 10 degrees of Bollinger et al. (2006)"
+
+# distance to the Main Frontal Thrust calculated with
+# utilities/prepare_central_nepal_data.py
+thermochron_data_file = "data/thermochron_data_central_nepal_projected.csv"
+
+wedge_length_km = 200.0
+
+# the surface slope approximates an elevation of 5 km at 150 km from the Main
+# Frontal Thrust
+alpha = 0.033
+
+# the basal slope follows the planar Main Himalayan Thrust with a dip of 10 degrees
+beta = -0.176
+
+# MAr ages above 30 Ma are not reset and are removed
+reset_age_limit_Ma = 30.0

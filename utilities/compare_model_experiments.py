@@ -19,10 +19,10 @@ import sys
 import numpy as np
 import pandas as pd
 
-# the scripts are run from the main wedgex directory, which contains the lib directory
+# the scripts are run from the main wedgex directory, which contains the wedgex package
 sys.path.insert(0, os.getcwd())
-from wedgex.xsections import XSECTIONS as xsection_settings
 from wedgex.xsections import find_calibration_file
+from wedgex.xsections import load_xsections
 
 thermochron_systems = ['AFT', 'ZHe', 'MAr']
 
@@ -30,6 +30,9 @@ thermochron_systems = ['AFT', 'ZHe', 'MAr']
 n_parameters = {'full': 5, 'detachment_only': 4, 'compression_only': 4}
 
 output_file = 'data/model_experiments_comparison.csv'
+
+# settings of all cross-sections in the directory xsections
+xsection_settings = load_xsections()
 
 
 def number_of_ages(xsection):

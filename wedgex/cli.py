@@ -5,6 +5,7 @@ Examples, run from the main wedgex directory:
     wedgex list
     wedgex check-data --xsection central_nepal
     wedgex check-data my_data.csv --wedge-length 150
+    wedgex project-data samples.csv frontal_thrust.geojson --mode front
     wedgex calibrate --xsection central_nepal --metric chisq --n-jobs 4
 
 Without installing wedgex, use python -m wedgex instead of wedgex.
@@ -15,13 +16,13 @@ import os
 import runpy
 import sys
 
-from wedgex import xsections
+from wedgex import projection, xsections
 
 CALIBRATION_SCRIPT = "wedgex_calibrate.py"
 
 
 def list_xsections(args: argparse.Namespace) -> int:
-    """Print the cross-sections that are defined in wedgex/xsections.py.
+    """Print the cross-sections that are defined in the directory xsections.
 
     Args:
         args: Parsed command line arguments, not used.
@@ -69,6 +70,52 @@ def check_data(args: argparse.Namespace) -> int:
     if reset_age_limit is not None:
         usable &= df["age"] < reset_age_limit
     print(f"{filename}: {usable.sum()} of {len(df)} ages can be modelled")
+    return 0
+
+
+def project_data(args: argparse.Namespace) -> int:
+    """Calculate the distance of each sample to the tip of the wedge.
+
+    Args:
+        args: Parsed command line arguments with the sample file, the line file and
+            the projection options.
+
+    Returns:
+        Exit code, zero if the distances were calculated and one if not.
+    """
+    import pandas as pd
+
+    output = args.output
+    if output is None:
+        output = os.path.splitext(args.samples)[0] + "_projected.csv"
+
+    try:
+        samples = pd.read_csv(args.samples)
+        line = projection.read_line(args.line, name=args.line_name)
+        projected = projection.project_samples(samples, line, args.mode, args.crs)
+    except (ValueError, ImportError, FileNotFoundError, KeyError) as error:
+        print(f"error: {error}")
+        return 1
+
+    if args.max_distance is not None:
+        close = projected["distance_to_line"] <= args.max_distance * 1e3
+        print(
+            f"{(~close).sum()} of {len(projected)} samples are further than "
+            f"{args.max_distance} km from the line and are left out"
+        )
+        projected = projected.loc[close]
+
+    projected.to_csv(output, index=False)
+    distance_km = projected["projected_distance_along_xsection"] / 1e3
+    print(f"written {len(projected)} samples to {output}")
+    if "system" in projected.columns:
+        print("distance to the tip of the wedge (km) per thermochronometer:")
+        summary = distance_km.groupby(projected["system"]).describe()
+        print(summary[["count", "min", "mean", "max"]].round(1).to_string())
+    print(
+        "check the distances, then add the file to the settings of a cross-section "
+        "in the directory xsections"
+    )
     return 0
 
 
@@ -139,6 +186,50 @@ def build_parser() -> argparse.ArgumentParser:
         "--wedge-length", type=float, help="length of the wedge (km)"
     )
     parser_check.set_defaults(function=check_data)
+
+    parser_project = commands.add_parser(
+        "project-data",
+        help="calculate the distance of samples to the tip of the wedge from their "
+        "longitude and latitude",
+        description="Calculate the distance of each sample to the tip of the wedge, "
+        "which the model needs in the column projected_distance_along_xsection. "
+        "With --mode front this is the shortest distance to the trace of the frontal "
+        "thrust. With --mode section the samples are projected onto a cross-section "
+        "line, and the distance is measured along the line from its first point, "
+        "which should be the tip of the wedge. Needs the module pyproj.",
+    )
+    parser_project.add_argument(
+        "samples", help="csv file with the samples, with columns longitude, latitude"
+    )
+    parser_project.add_argument(
+        "line",
+        help="GeoJSON file with the line, or a csv file with the columns longitude "
+        "and latitude with one row per point of the line",
+    )
+    parser_project.add_argument(
+        "--mode",
+        choices=["front", "section"],
+        default="front",
+        help="distance to the frontal thrust (front, default) or along a "
+        "cross-section line (section)",
+    )
+    parser_project.add_argument(
+        "--max-distance",
+        type=float,
+        help="leave out samples that are further from the line than this (km)",
+    )
+    parser_project.add_argument(
+        "--line-name", help="name of the line, if the GeoJSON file has several lines"
+    )
+    parser_project.add_argument(
+        "--crs",
+        help="projected coordinate system in m, such as EPSG:32645 (default: the "
+        "UTM zone of the samples)",
+    )
+    parser_project.add_argument(
+        "--output", help="output file (default: the sample file + _projected.csv)"
+    )
+    parser_project.set_defaults(function=project_data)
 
     parser_cal = commands.add_parser(
         "calibrate",

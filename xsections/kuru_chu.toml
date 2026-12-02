@@ -1,0 +1,32 @@
+# Settings of the Kuru Chu cross-section. Wedgex reads every .toml file in this
+# directory, and the name of the file (without .toml) is the name of the
+# cross-section, which is used to select it in the notebooks and on the command line.
+# Copy this file to add a new cross-section.
+
+# one line that describes the location of the cross-section
+description = "Kuru Chu cross-section, eastern Bhutan Himalaya"
+
+# sources of the geometry and the data
+references = "Long et al. (2012), Coutand et al. (2014), McQuarrie and Ehlers (2015)"
+
+# csv file with the thermochronology data, relative to the main wedgex directory. See
+# data/thermochron_data_template.csv for the required columns, and wedgex
+# project-data to calculate the distance of each sample to the tip of the wedge.
+thermochron_data_file = "data/thermochron_data_projected.csv"
+
+# length of the wedge, measured horizontally from the tip of the wedge (km)
+wedge_length_km = 200.0
+
+# slope of the land surface, as elevation gain per horizontal distance (m/m). This
+# is positive, because the surface rises away from the tip of the wedge. Instead of
+# alpha you can give the slope in degrees with surface_slope_degrees = 1.9
+alpha = 0.034
+
+# slope of the basal detachment, as depth gain per horizontal distance (m/m). This is
+# negative, because the detachment deepens away from the tip of the wedge. Instead of
+# beta you can give the dip in degrees with detachment_dip_degrees = 9.6
+beta = -0.17
+
+# ages that are equal to or older than this value (Ma) are regarded as not reset in
+# the wedge and are not compared to the model
+reset_age_limit_Ma = 100.0

@@ -287,7 +287,7 @@ random_seed = 1
 
 # ## Cross-section specific settings
 # 
-# Settings that differ between cross-sections. The settings of each cross-section (data file, geometry and age limit of reset ages) are defined in [wedgex/xsections.py](wedgex/xsections.py). The cross-section is selected with the variable xsection, or with the environment variable WEDGEX_XSECTION when running the calibration as a script, for instance `WEDGEX_XSECTION=central_nepal python wedgex_calibrate.py`. The thermal parameters are the same for all cross-sections, so that differences in the results reflect the kinematics.
+# Settings that differ between cross-sections. The settings of each cross-section (data file, geometry and age limit of reset ages) are defined in a settings file per cross-section in the directory [xsections](xsections), for instance [xsections/kuru_chu.toml](xsections/kuru_chu.toml). The cross-section is selected with the variable xsection, or with the environment variable WEDGEX_XSECTION when running the calibration as a script, for instance `WEDGEX_XSECTION=central_nepal python wedgex_calibrate.py`. The thermal parameters are the same for all cross-sections, so that differences in the results reflect the kinematics.
 
 # In[ ]:
 
@@ -295,7 +295,7 @@ random_seed = 1
 # cross-section to calibrate, kuru_chu is the default case
 xsection = os.environ.get('WEDGEX_XSECTION', 'kuru_chu')
 
-# the settings of each cross-section are defined in wedgex/xsections.py
+# the settings of each cross-section are defined in xsections/<name>.toml
 settings = xsections.get_xsection_settings(xsection)
 thermochron_data_file = settings['thermochron_data_file']
 L = settings['L'] * u.m

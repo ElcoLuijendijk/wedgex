@@ -15,7 +15,7 @@ python utilities/prepare_central_nepal_data.py
 
 Optional arguments: --from-spreadsheet to regenerate the compilation from the spreadsheet (which is not part of the repository), --spreadsheet with the path of the spreadsheet, --output-dir with the directory for the output files (default data), and --skip-download to reuse an existing mft_central_nepal.geojson in the output directory instead of downloading the fault database.
 
-Requires pandas, pyproj and shapely, and openpyxl for the option --from-spreadsheet.
+Requires pandas and pyproj, and openpyxl for the option --from-spreadsheet. The distances are calculated with wedgex/projection.py, which is also used by the command wedgex project-data.
 """
 
 import argparse
@@ -24,9 +24,13 @@ import os
 import tempfile
 import urllib.request
 
+import sys
+
 import pandas as pd
-import pyproj
-from shapely.geometry import LineString, Point
+
+# the script is run from the main wedgex directory, which contains the wedgex package
+sys.path.insert(0, os.getcwd())
+from wedgex import projection
 
 default_spreadsheet = 'manuscript/thermochron_data/Thermodata_base .xlsx'
 sheet_name = 'D_C_Central_Nepal'
@@ -170,14 +174,9 @@ def project_samples(d, mft_file):
     Add the shortest distance of each sample to the trace of the Main Frontal Thrust (m) as projected_distance_along_xsection.
     """
 
-    mft_coords = json.load(open(mft_file))['features'][0]['geometry']['coordinates']
-    transformer = pyproj.Transformer.from_crs('EPSG:4326', utm_projection, always_xy=True)
-    mft = LineString([transformer.transform(lon, lat) for lon, lat in mft_coords])
-
-    d = d.copy()
-    d['projected_distance_along_xsection'] = [mft.distance(Point(transformer.transform(lon, lat)))
-                                              for lon, lat in zip(d['longitude'], d['latitude'])]
-    return d
+    mft = projection.read_line(mft_file)
+    d = projection.project_samples(d, mft, mode='front', crs=utm_projection)
+    return d.drop(columns='distance_to_line')
 
 
 def main():
