@@ -235,6 +235,458 @@ def interpolate_thermal_history(x_samples, y_samples, Tx, Ty, T, remove_T_jumps=
     return T_history_samples
 
 
+def convergence_to_velocities(
+    conv: u.Quantity, conv_part: float, deform_part: float
+) -> tuple:
+    """Split the total convergence rate into the velocities of the wedge model.
+
+    Args:
+        conv: Total convergence rate between the downgoing plate and the wedge.
+        conv_part: Fraction of the convergence that is taken up by movement of the
+            downgoing plate, between 0 and 1.
+        deform_part: Fraction of the convergence of the wedge that is taken up by
+            transport along the basal detachment, between 0 and 1. The rest is taken
+            up by internal compression of the wedge.
+
+    Returns:
+        Compression velocity vc, detachment transport velocity vd and velocity of
+        the downgoing plate. vc and vd are negative, i.e. directed towards the tip
+        of the wedge.
+    """
+    v_downgoing = conv * conv_part
+    v_wedge = -(1.0 - conv_part) * conv
+    vd = deform_part * v_wedge
+    vc = (1.0 - deform_part) * v_wedge
+    return vc, vd, v_downgoing
+
+
+def calculate_temperature_field(
+    L: u.Quantity,
+    Ly: u.Quantity,
+    alpha: float,
+    beta: float,
+    Lxmin: u.Quantity,
+    cellsize_wedge_top: u.Quantity,
+    cellsize_wedge_bottom: u.Quantity,
+    cellsize_footwall: u.Quantity,
+    vd: u.Quantity,
+    vc: u.Quantity,
+    vxa: u.Quantity,
+    vya: u.Quantity,
+    v_downgoing: u.Quantity,
+    surface_temperature_sea_lvl: u.Quantity,
+    lapse_rate: u.Quantity,
+    lab_temp: u.Quantity,
+    K: u.Quantity,
+    rho: u.Quantity,
+    c: u.Quantity,
+    H0: u.Quantity,
+    e_folding_depth: float,
+) -> tuple:
+    """Model the steady-state temperature field of the wedge with FiPy.
+
+    This is a wrapper around lib/heat_flow_model.py that converts the astropy
+    quantities to SI values. FiPy and Gmsh are only imported when this function is
+    called.
+
+    Args:
+        L: Length of the wedge.
+        Ly: Thickness of the downgoing plate below the basal detachment.
+        alpha: Slope of the land surface (m/m).
+        beta: Slope of the basal detachment (m/m).
+        Lxmin: Length of the downgoing plate in front of the wedge.
+        cellsize_wedge_top: Cell size of the mesh near the surface of the wedge.
+        cellsize_wedge_bottom: Cell size of the mesh at the base of the wedge.
+        cellsize_footwall: Cell size of the mesh in the downgoing plate.
+        vd: Transport velocity along the basal detachment.
+        vc: Compression velocity.
+        vxa: Horizontal accretion velocity.
+        vya: Vertical accretion velocity.
+        v_downgoing: Horizontal velocity of the downgoing plate.
+        surface_temperature_sea_lvl: Surface temperature at sea level (deg C).
+        lapse_rate: Change of surface temperature with elevation (deg C / m).
+        lab_temp: Temperature at the base of the model domain (deg C).
+        K: Thermal conductivity.
+        rho: Density.
+        c: Heat capacity.
+        H0: Heat production at the surface.
+        e_folding_depth: E-folding depth of heat production (m).
+
+    Returns:
+        x and y coordinates of the cell centers, temperature of each cell, the FiPy
+        heat flux variable and the FiPy mesh.
+    """
+    import lib.heat_flow_model as hf
+
+    velocity_unit = u.m / u.s
+    Tx_, Ty_, T_, q, mesh = hf.model_heat_transport(
+        L.to(u.m).value,
+        Ly.to(u.m).value,
+        alpha,
+        beta,
+        Lxmin.to(u.m).value,
+        cellsize_wedge_top.to(u.m).value,
+        cellsize_wedge_bottom.to(u.m).value,
+        cellsize_footwall.to(u.m).value,
+        vd.to(velocity_unit).value,
+        vc.to(velocity_unit).value,
+        vxa.to(velocity_unit).value,
+        vya.to(velocity_unit).value,
+        v_downgoing.to(velocity_unit).value,
+        surface_temperature_sea_lvl.value,
+        lapse_rate.value,
+        lab_temp.value,
+        K.value,
+        rho.value,
+        c.value,
+        H0.value,
+        e_folding_depth,
+    )
+    return Tx_ * u.m, Ty_ * u.m, T_ * u.deg_C, q, mesh
+
+
+def fixed_gradient_thermal_history(
+    x: u.Quantity,
+    d: u.Quantity,
+    alpha: float,
+    surface_temperature_sea_lvl: u.Quantity,
+    lapse_rate: u.Quantity,
+    geothermal_gradient: u.Quantity,
+) -> u.Quantity:
+    """Calculate temperature histories using a constant geothermal gradient.
+
+    Args:
+        x: Horizontal position of the particles over time, one row per particle.
+        d: Depth of the particles below the land surface over time.
+        alpha: Slope of the land surface (m/m).
+        surface_temperature_sea_lvl: Surface temperature at sea level (deg C).
+        lapse_rate: Change of surface temperature with elevation (deg C / m).
+        geothermal_gradient: Geothermal gradient (deg C / m).
+
+    Returns:
+        Temperature of each particle over time (deg C). Particles that are never
+        inside the wedge keep a temperature of zero, as in the original code.
+    """
+    T_history = np.zeros(x.shape) * u.deg_C
+    for j, (xs, ds) in enumerate(zip(x, d)):
+        # surface temperature above the particle, using the elevation of the surface
+        surface_temperatures = surface_temperature_sea_lvl + xs * alpha * lapse_rate
+        if np.any(~np.isnan(ds)):
+            T_history[j] = surface_temperatures + ds * geothermal_gradient
+    return T_history
+
+
+def calculate_thermal_history(
+    thermal_history_model: str,
+    x: u.Quantity,
+    y: u.Quantity,
+    d: u.Quantity,
+    alpha: float,
+    beta: float,
+    L: u.Quantity,
+    vc: u.Quantity,
+    vd: u.Quantity,
+    vxa: u.Quantity,
+    vya: u.Quantity,
+    surface_temperature_sea_lvl: u.Quantity,
+    lapse_rate: u.Quantity,
+    geothermal_gradient: u.Quantity,
+    lab_temp: u.Quantity,
+    Ly: u.Quantity,
+    K: u.Quantity,
+    rho: u.Quantity,
+    c: u.Quantity,
+    H0: u.Quantity,
+    e_folding_depth: float,
+    temperature_field: tuple | None = None,
+) -> u.Quantity:
+    """Calculate the temperature history of particles that move through the wedge.
+
+    Args:
+        thermal_history_model: 'numerical' to interpolate temperatures from the
+            numerical heat flow model, '1d_advection' for a one-dimensional
+            steady-state geotherm with vertical advection in each column, or
+            'fixed_gradient' for a constant geothermal gradient.
+        x: Horizontal position of the particles over time, one row per particle.
+        y: Vertical position of the particles over time.
+        d: Depth of the particles below the land surface over time.
+        alpha: Slope of the land surface (m/m).
+        beta: Slope of the basal detachment (m/m).
+        L: Length of the wedge.
+        vc: Compression velocity.
+        vd: Transport velocity along the basal detachment.
+        vxa: Horizontal accretion velocity.
+        vya: Vertical accretion velocity.
+        surface_temperature_sea_lvl: Surface temperature at sea level (deg C).
+        lapse_rate: Change of surface temperature with elevation (deg C / m).
+        geothermal_gradient: Geothermal gradient, only used for 'fixed_gradient'.
+        lab_temp: Temperature at the base of the model domain (deg C).
+        Ly: Thickness of the downgoing plate below the basal detachment.
+        K: Thermal conductivity.
+        rho: Density.
+        c: Heat capacity.
+        H0: Heat production at the surface.
+        e_folding_depth: E-folding depth of heat production (m).
+        temperature_field: Tuple with the x and y coordinates and temperatures of
+            the numerical model, as returned by calculate_temperature_field. Only
+            used for 'numerical'.
+
+    Returns:
+        Temperature of each particle over time (deg C).
+
+    Raises:
+        ValueError: If the thermal history model is not known, or if no
+            temperature field is given for the numerical model.
+    """
+    if thermal_history_model == "numerical":
+        if temperature_field is None:
+            raise ValueError("the numerical thermal model needs a temperature_field")
+        Tx, Ty, T = temperature_field[:3]
+        return interpolate_thermal_history(x, y, Tx, Ty, T)
+
+    if thermal_history_model == "1d_advection":
+        import lib.geotherm_1d as geotherm_1d
+
+        velocity_unit = u.m / u.s
+        T_ = geotherm_1d.wedge_temperature(
+            x.to(u.m).value,
+            y.to(u.m).value,
+            alpha,
+            beta,
+            L.to(u.m).value,
+            vc.to(velocity_unit).value,
+            vd.to(velocity_unit).value,
+            vxa.to(velocity_unit).value,
+            vya.to(velocity_unit).value,
+            surface_temperature_sea_lvl.value,
+            lapse_rate.value,
+            lab_temp.value,
+            Ly.to(u.m).value,
+            K.value,
+            rho.value,
+            c.value,
+            H0.value,
+            e_folding_depth,
+        )
+        return T_ * u.deg_C
+
+    if thermal_history_model == "fixed_gradient":
+        return fixed_gradient_thermal_history(
+            x, d, alpha, surface_temperature_sea_lvl, lapse_rate, geothermal_gradient
+        )
+
+    message = (
+        f"unknown thermal_history_model '{thermal_history_model}', "
+        "choose 'numerical', '1d_advection' or 'fixed_gradient'"
+    )
+    raise ValueError(message)
+
+
+def closure_age_range(
+    time: u.Quantity, temperature: u.Quantity, thermochron_system: str
+) -> tuple:
+    """Calculate a closure age with the range given by the uncertain kinetics.
+
+    The range uses the min and max kinetic parameters of AFT and MAr, and a closure
+    temperature that is 25 K lower or higher for ZHe. For other thermochronometers
+    the range has zero width.
+
+    Args:
+        time: Time before present, positive values.
+        temperature: Temperature history (K).
+        thermochron_system: Name of the thermochronometer, for instance 'AFT'.
+
+    Returns:
+        Three tuples (age, closure temperature): the best estimate, the lower and
+        the upper limit of the range.
+    """
+    best = thermochron_functions.calculate_closure_age(
+        time, temperature, thermochron_system=thermochron_system
+    )
+    if thermochron_system in ("AFT", "MAr"):
+        low = thermochron_functions.calculate_closure_age(
+            time, temperature, thermochron_system=thermochron_system + "_min"
+        )
+        high = thermochron_functions.calculate_closure_age(
+            time, temperature, thermochron_system=thermochron_system + "_max"
+        )
+    elif thermochron_system == "ZHe":
+        low = thermochron_functions.calculate_closure_age(
+            time,
+            temperature,
+            thermochron_system="ZHe",
+            closure_temperature_error=-25.0 * u.K,
+        )
+        high = thermochron_functions.calculate_closure_age(
+            time,
+            temperature,
+            thermochron_system="ZHe",
+            closure_temperature_error=25.0 * u.K,
+        )
+    else:
+        low, high = best, best
+    return best, low, high
+
+
+def calculate_age_profiles(
+    t: u.Quantity,
+    T_history: u.Quantity,
+    thermochron_systems: list,
+    thermochron_model: str,
+    resetting_temperatures: list,
+) -> tuple:
+    """Calculate modelled ages for particles that end at the land surface.
+
+    The temperature history of each particle is used up to the first missing
+    value, i.e. up to the moment the particle leaves the model domain back in time.
+
+    Args:
+        t: Time steps, negative values back in time from the present.
+        T_history: Temperature of each particle over time (deg C).
+        thermochron_systems: Names of the thermochronometers.
+        thermochron_model: 'Dodson' or 'simple' (fixed closure temperature).
+        resetting_temperatures: Closure temperature of each thermochronometer, only
+            used for the 'simple' model.
+
+    Returns:
+        Arrays with the modelled ages and the lower and upper limits of the age
+        range, with one row per particle and one column per thermochronometer. For
+        the 'simple' model the limits are equal to the modelled ages.
+    """
+    n_points = len(T_history)
+    shape = (n_points, len(thermochron_systems))
+    ages = np.zeros(shape) * u.year
+    ages_min = np.zeros(shape) * u.year
+    ages_max = np.zeros(shape) * u.year
+
+    for i, thermochron_system in enumerate(thermochron_systems):
+        for j in range(n_points):
+            Tpi = T_history[j].to(u.K, equivalencies=u.temperature())
+            missing = np.where(np.isnan(Tpi))[0]
+            n_ok = missing[0] if len(missing) > 0 else len(Tpi)
+            time = -t[:n_ok]
+            temperature = Tpi[:n_ok]
+
+            if len(time) <= 1:
+                continue
+            if thermochron_model == "simple":
+                ages[j, i] = calculate_closure_age_simple(
+                    time, temperature, resetting_temperatures[i]
+                )
+                # the simple model has no uncertainty range
+                ages_min[j, i], ages_max[j, i] = ages[j, i], ages[j, i]
+            else:
+                best, low, high = closure_age_range(
+                    time, temperature, thermochron_system
+                )
+                ages[j, i], ages_min[j, i], ages_max[j, i] = best[0], low[0], high[0]
+
+    return ages, ages_min, ages_max
+
+
+def calculate_sample_ages(
+    t: u.Quantity,
+    T_history_samples: u.Quantity,
+    thermochron_system_samples: np.ndarray,
+    thermochron_systems: list,
+    thermochron_model: str,
+    resetting_temperatures: list,
+) -> u.Quantity:
+    """Calculate the modelled thermochronometer age of each sample.
+
+    Args:
+        t: Time steps, negative values back in time from the present.
+        T_history_samples: Temperature of each sample over time (deg C).
+        thermochron_system_samples: Thermochronometer of each sample.
+        thermochron_systems: Names of the thermochronometers that are modelled.
+        thermochron_model: 'Dodson' or 'simple' (fixed closure temperature).
+        resetting_temperatures: Closure temperature of each thermochronometer, only
+            used for the 'simple' model.
+
+    Returns:
+        Modelled age of each sample. Samples that are not reset in the model, or
+        that are measured with a thermochronometer that is not modelled, have an
+        age of NaN or zero.
+    """
+    n_samples = len(T_history_samples)
+    modelled_ages = np.zeros(n_samples) * u.year
+
+    for i, thermochron_system in enumerate(thermochron_systems):
+        for j in np.where(thermochron_system_samples == thermochron_system)[0]:
+            Tpi = T_history_samples[j].to(u.K, equivalencies=u.temperature())
+            ind_ok = ~np.isnan(Tpi)
+            if np.sum(ind_ok) <= 1:
+                continue
+            time = -t[ind_ok]
+            if thermochron_model == "simple":
+                modelled_ages[j] = calculate_closure_age_simple(
+                    time, Tpi[ind_ok], resetting_temperatures[i]
+                )
+            else:
+                modelled_ages[j], closure_temperature = (
+                    thermochron_functions.calculate_closure_age(
+                        time, Tpi[ind_ok], thermochron_system=thermochron_system
+                    )
+                )
+
+    return modelled_ages
+
+
+def calculate_model_fit(
+    measured_ages: u.Quantity,
+    age_uncertainty: u.Quantity,
+    modelled_ages: u.Quantity,
+    max_age: u.Quantity,
+) -> dict:
+    """Compare modelled and measured ages.
+
+    Samples that are not reset in the model get the maximum modelled time as their
+    age, which is a lower limit of their age. Without this, these samples would be
+    left out of the model error, and a calibration could improve the model fit by
+    producing temperatures that are too low to reset the samples.
+
+    Args:
+        measured_ages: Measured ages.
+        age_uncertainty: One sigma uncertainty of the measured ages.
+        modelled_ages: Modelled ages, NaN for samples that are not reset.
+        max_age: Age given to samples that are not reset in the model.
+
+    Returns:
+        Dictionary with the measured and modelled ages that are compared (data,
+        prediction, uncertainty, as quantities), the mask of the samples used
+        (used), the number of samples that are not reset (n_not_reset), and the
+        statistics in years: mean error (ME), mean absolute error (MAE), root mean
+        squared error (RMSE), coefficient of determination (R2), the misfit
+        function of PECUBE (misfit) and chi squared (chisq).
+    """
+    prediction = modelled_ages.copy()
+    not_reset = np.isnan(prediction) & (~np.isnan(measured_ages))
+    prediction[not_reset] = max_age
+
+    used = (~np.isnan(measured_ages)) & (~np.isnan(prediction))
+    data = measured_ages[used]
+    prediction = prediction[used]
+    uncertainty = age_uncertainty[used]
+
+    data_ = data.to(u.year).value
+    prediction_ = prediction.to(u.year).value
+    uncertainty_ = uncertainty.to(u.year).value
+
+    return {
+        "data": data,
+        "prediction": prediction,
+        "uncertainty": uncertainty,
+        "used": used,
+        "n_not_reset": int(np.sum(not_reset)),
+        "ME": np.mean(data_ - prediction_),
+        "MAE": sklearn.metrics.mean_absolute_error(data_, prediction_),
+        "RMSE": np.sqrt(sklearn.metrics.mean_squared_error(data_, prediction_)),
+        "R2": sklearn.metrics.r2_score(data_, prediction_),
+        "misfit": misfit_function(data_, uncertainty_, prediction_),
+        "chisq": np.sum(((prediction_ - data_) / uncertainty_) ** 2),
+    }
+
+
 def calculate_cooling_ages_simple(t, x_samples, d_samples, resetting_temperatures_samples, T_history_samples,
                                   surface_temperature_sea_lvl, lapse_rate, geothermal_gradient,
                                   default_exhumation_rate, L,
@@ -548,12 +1000,7 @@ def compare_modelled_and_measured_ages(params, params_to_change, limit_params, t
         else:
             def_part = fixed_params['deform_part']
 
-        v_downgoing = conv * conv_part
-        v_wedge = - (1.0 - conv_part) * conv
-        # vc = def_part * v_wedge
-        # vd = (1.0 - def_part) * v_wedge
-        vd = def_part * v_wedge
-        vc = (1.0 - def_part) * v_wedge
+        vc, vd, v_downgoing = convergence_to_velocities(conv, conv_part, def_part)
 
     if 'alpha' in params_to_change:
         alpha = params[params_to_change.index('alpha')]
@@ -596,155 +1043,40 @@ def compare_modelled_and_measured_ages(params, params_to_change, limit_params, t
 
     y0_samples = x_samples * alpha
 
-    # remove dimensions
-    L_, Ly_, Lxmin_, cellsize_wedge_top_, cellsize_wedge_bottom_, cellsize_footwall_ = \
-        L.to(u.m).value, Ly.to(u.m).value, Lxmin.to(u.m).value, cellsize_wedge_top.to(
-            u.m).value, cellsize_wedge_bottom.to(u.m).value, cellsize_footwall.to(u.m).value
-
-    x0_samples_ = x0_samples.to(u.m).value
-
-    vd_, vc_, vxa_, vya_, v_downgoing_ = \
-        vd.to(u.m / u.s).value, vc.to(u.m / u.s).value, vxa.to(u.m / u.s).value, vya.to(
-            u.m / u.s).value, v_downgoing.to(u.m / u.s).value
-
-    t_ = t.to(u.s).value
-    #
-    # Tx, Ty, T = hf.model_heat_transport(L, Ly, alpha, beta, Lxmin, cellsize_wedge, cellsize_footwall,
-    #                                    vd / year, vc / year, vxa / year, vya / year, v_downgoing, surface_temperature_sea_lvl, 
-    #                                    lapse_rate, lab_temp, 
-    #                                    K, rho, c, H0, e_folding_depth)
-
     if thermal_history_model == 'numerical':
-        # import the heat flow model here, so that FiPy is only required when the numerical model is used
-        import lib.heat_flow_model as hf
-
-        Tx_, Ty_, T_, q, mesh = hf.model_heat_transport(L_, Ly_, alpha, beta, Lxmin_,
-                                                        cellsize_wedge_top_, cellsize_wedge_bottom_, cellsize_footwall_,
-                                                        vd_, vc_, vxa_, vya_, v_downgoing_,
-                                                        surface_temperature_sea_lvl.value,
-                                                        lapse_rate.value, lab_temp.value,
-                                                        K.value, rho.value, c.value, H0.value, e_folding_depth)
-
-        # Lx, Ly, alpha, beta, Lxmin, cellsize_wedge_top, cellsize_wedge_bottom, cellsize_footwall,
-        #                vd, vc, vxa, vya, v_downgoing,
-        #               sea_lvl_temp, lapse_rate, lab_temp, K, rho, c, H0, e_folding_depth
+        temperature_field = calculate_temperature_field(
+            L, Ly, alpha, beta, Lxmin, cellsize_wedge_top, cellsize_wedge_bottom, cellsize_footwall,
+            vd, vc, vxa, vya, v_downgoing, surface_temperature_sea_lvl, lapse_rate, lab_temp,
+            K, rho, c, H0, e_folding_depth)
+        T_ = temperature_field[2].value
         print("modelled temps ", T_.mean(), T_.min(), T_.max())
+    else:
+        temperature_field = None
 
-        Tx, Ty, T = Tx_ * u.m, Ty_ * u.m, T_ * u.deg_C
-
-    # print('numerical heat transport model done')
-    # sys.stdout.write("\r" + str(f))
     sys.stdout.write('.')
     sys.stdout.flush()
 
-    # modelled_ages = calculate_cooling_ages(t, x_samples, d_samples, alpha,
-    #                                       resetting_temperatures_samples, 
-    #                                       surface_temperature_sea_lvl, 
-    #                                       lapse_rate, geothermal_gradient,
-    #                                       default_exhumation_rate, L)
+    # temperature history of the samples
+    T_history_samples = calculate_thermal_history(
+        thermal_history_model, x_samples, y_samples, d_samples, alpha, beta, L, vc, vd, vxa, vya,
+        surface_temperature_sea_lvl, lapse_rate, geothermal_gradient, lab_temp, Ly, K, rho, c, H0,
+        e_folding_depth, temperature_field=temperature_field)
 
-    # get temp history of samples
-    if thermal_history_model == 'numerical':
-        T_history_samples = interpolate_thermal_history(x_samples, y_samples, Tx, Ty, T)
-    elif thermal_history_model == '1d_advection':
-        # one-dimensional steady-state geotherm with vertical advection for each column, which does not require FiPy
-        import lib.geotherm_1d as geotherm_1d
-        T_ = geotherm_1d.wedge_temperature(x_samples.to(u.m).value, y_samples.to(u.m).value,
-                                           alpha, beta, L_, vc_, vd_, vxa_, vya_,
-                                           surface_temperature_sea_lvl.value, lapse_rate.value, lab_temp.value,
-                                           Ly_, K.value, rho.value, c.value, H0.value, e_folding_depth)
-        T_history_samples = T_ * u.deg_C
-    else:
-        n_samples = len(x_samples)
+    modelled_ages = calculate_sample_ages(t, T_history_samples, thermochron_system_samples,
+                                          thermochron_systems, thermochron_model, resetting_temperatures)
 
-        # modelled_age_samples = np.zeros((n_samples))
-        T_history_samples = np.zeros(x_samples.shape) * u.deg_C
-
-        y0_samples = x_samples * alpha
-
-        for j, y0s, xs, ds in zip(list(range(n_samples)), y0_samples, x_samples, d_samples):
-
-            surface_Ts = surface_temperature_sea_lvl + y0s * lapse_rate
-
-            ind = np.isnan(ds) == False
-
-            if np.any(ind):
-                T_history_samples[j] = surface_Ts + ds * geothermal_gradient
-
-    n_samples = len(x_samples)
-    modelled_ages = np.zeros((n_samples)) * u.year
-
-    for i, tcs in enumerate(thermochron_systems):
-
-        inds = thermochron_system_samples == tcs
-
-        # print(np.sum(inds))
-
-        for j in range(n_samples):
-            if inds[j] == True:
-                # print('ok ',j)
-                Tpi = T_history_samples[j].to(u.K, equivalencies=u.temperature())
-                ind_ok = np.isnan(Tpi) == False
-
-                ti = -t[ind_ok]
-
-                # print(len(Tpi), np.sum(ind_ok))
-
-                if np.sum(ind_ok) > 1:
-
-                    # print(t[ind_ok], Tpi[ind_ok], tcs)
-                    if thermochron_model == 'simple':
-                        modelled_ages[j] = calculate_closure_age_simple(-t[ind_ok], Tpi[ind_ok],
-                                                                        resetting_temperatures[i])
-                    else:
-                        # modelled_ages_samples[j], ct = wedgex_model_functions.calculate_closure_age(-t[ind], Tpi[ind], tcs)
-
-                        # modelled_ages[j] = calculate_closure_age(ti.to(u.s), Tpi[ind_ok], tcs)
-
-                        # modelled_ages[j] = calculate_closure_age(ti, Tpi[ind_ok], tcs)
-                        modelled_ages[j], ct = thermochron_functions.calculate_closure_age(ti, Tpi[ind_ok],
-                                                                                           thermochron_system=tcs)
-
-                else:
-                    # print(Tpi)
-                    # print(bla)
-                    pass
-            else:
-                pass
-
-    # samples for which the modelled temperature history does not reach the closure temperature are not reset in the
-    # model. their modelled age is set to the maximum modelled time, which is a lower limit of their age. without this,
-    # these samples would be left out of the model error, and the calibration could improve the model fit by
-    # producing temperatures that are too low to reset the samples
-    not_reset = np.isnan(modelled_ages) & (np.isnan(measured_ages) == False)
-    modelled_ages[not_reset] = np.max(np.abs(t))
+    # samples that are not reset in the model get the maximum modelled time as their age
+    fit = calculate_model_fit(measured_ages, age_uncertainty, modelled_ages, np.max(np.abs(t)))
+    ME, MAE, RMSE, R2 = fit['ME'], fit['MAE'], fit['RMSE'], fit['R2']
+    data, prediction = fit['data'], fit['prediction']
+    # the misfit of the calibration is the misfit function of PECUBE multiplied by the number of ages
+    misfit = fit['misfit'] * len(data)
+    chi_sq = fit['chisq']
 
     if verbose is True:
-        ma = modelled_ages[np.isnan(modelled_ages) == False]
-        print("modelled ages, min., mean, max.: ",
-              ma.min(),
-              ma.mean(),
-              ma.max())
-        print("samples that are not reset in the model: %i" % np.sum(not_reset))
-
-    data = measured_ages
-    prediction = modelled_ages
-
-    ind_nok = (np.isnan(data)) | (np.isnan(prediction))
-
-    data = data[ind_nok == False]
-    prediction = prediction[ind_nok == False]
-    age_und_adj = age_uncertainty[ind_nok == False]
-
-    ME = np.mean(data - prediction)
-    MAE = sklearn.metrics.mean_absolute_error(data, prediction)
-    RMSE = np.sqrt(sklearn.metrics.mean_squared_error(data, prediction))
-    R2 = sklearn.metrics.r2_score(data, prediction)
-
-    misfit = misfit_function(data, age_und_adj, prediction) * len(data)
-    chi_sq = np.sum(((prediction - data) / age_und_adj) ** 2)
-
-    if verbose is True:
+        ma = prediction[np.isnan(prediction) == False]
+        print("modelled ages, min., mean, max.: ", ma.min(), ma.mean(), ma.max())
+        print("samples that are not reset in the model: %i" % fit['n_not_reset'])
         print("\tME = ", ME / 1e6)
         print('\tMAE = ', MAE / 1e6)
         print('\tRMSE = ', RMSE / 1e6)
@@ -765,10 +1097,8 @@ def compare_modelled_and_measured_ages(params, params_to_change, limit_params, t
     elif metric_to_return == 'RMSE':
         return RMSE
     elif metric_to_return == 'misfit':
-        # misfit and chi squared are dimensionless astropy quantities. return plain numbers, so that the results of
-        # the calibration can be stored in a table
-        return float(np.asarray(getattr(misfit, 'value', misfit)))
+        return float(misfit)
     elif metric_to_return == 'chisq':
-        return float(np.asarray(getattr(chi_sq, 'value', chi_sq)))
+        return float(chi_sq)
     else:
         return MAE

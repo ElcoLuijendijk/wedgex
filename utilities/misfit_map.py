@@ -11,7 +11,6 @@ Optional environment variables: WEDGEX_N_JOBS for the number of parallel model r
 """
 
 import contextlib
-import glob
 import os
 import sys
 
@@ -54,6 +53,8 @@ def model_error(params, args):
 
 def main():
     ns = load_setup()
+    from lib.xsections import find_calibration_file, read_best_calibration
+
     xsection, metric = ns['xsection'], ns['calibration_metric']
     params_to_change = ns['params_to_change']
     n_jobs = int(os.environ.get('WEDGEX_N_JOBS', 4))
@@ -62,10 +63,8 @@ def main():
     os.environ['PYTHONPATH'] = os.pathsep.join([p for p in [os.getcwd(), os.environ.get('PYTHONPATH', '')] if p])
 
     # best calibration for this cross-section and metric
-    files = [f for f in glob.glob('data/calibrated_parameters_%s_%s_*.csv' % (xsection, metric))
-             if 'all_starting_points' not in f]
-    calibration_file = max(files, key=os.path.getmtime)
-    best = pd.read_csv(calibration_file).sort_values('model_error').iloc[0]
+    calibration_file = find_calibration_file(xsection, metric)
+    best = read_best_calibration(calibration_file)
     print('cross-section %s, metric %s, best calibration from %s:' % (xsection, metric, calibration_file))
     print(best.to_string())
 

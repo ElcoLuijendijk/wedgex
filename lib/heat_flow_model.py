@@ -148,6 +148,55 @@ def interpolate_data(xyz_array, data, dx, dy, limit_number_of_nodes=True, max_no
 
 
 
+def interpolate_model_results_to_grid(
+    Tx: np.ndarray,
+    Ty: np.ndarray,
+    T: np.ndarray,
+    q,
+    mesh,
+    beta: float,
+    Ly: float,
+    cellsize: float = 100.0,
+) -> dict:
+    """Interpolate the modelled temperatures and heat flux to a regular grid.
+
+    Grid points below the model domain, i.e. more than Ly below the basal
+    detachment, are set to NaN. The grid is used for figures of the temperature
+    field.
+
+    Args:
+        Tx: x coordinates of the cell centers (m).
+        Ty: y coordinates of the cell centers (m).
+        T: Temperature of each cell (degr. C).
+        q: FiPy variable with the heat flux at the cell faces.
+        mesh: FiPy mesh.
+        beta: Slope of the basal detachment (m/m).
+        Ly: Thickness of the downgoing plate below the basal detachment (m).
+        cellsize: Size of the grid cells (m).
+
+    Returns:
+        Dictionary with the grid coordinates and temperatures (xT, yT, T) and the
+        grid coordinates and horizontal and vertical heat flux (xq, yq, qx, qy).
+    """
+    qx, qy = mesh.faceCenters.globalValue
+    qxa, qya = q.globalValue
+    qxy = np.vstack([qx, qy]).T
+    xgm, ygm, qxm = interpolate_data(qxy, qxa, cellsize, cellsize)
+    xgm, ygm, qym = interpolate_data(qxy, qya, cellsize, cellsize)
+
+    Txy = np.vstack([Tx, Ty]).T
+    xTm, yTm, Tm = interpolate_data(Txy, T, cellsize, cellsize)
+
+    # remove grid points below the model domain, below the wedge and in front of it
+    below_T = ((yTm < (beta * xTm - Ly)) & (xTm > 0)) | ((yTm < -Ly) & (xTm <= 0))
+    Tm[below_T] = np.nan
+    below_q = ((ygm < (beta * xgm - Ly)) & (xgm > 0)) | ((ygm < -Ly) & (xgm <= 0))
+    qxm[below_q] = np.nan
+    qym[below_q] = np.nan
+
+    return {"xT": xTm, "yT": yTm, "T": Tm, "xq": xgm, "yq": ygm, "qx": qxm, "qy": qym}
+
+
 def model_heat_transport(Lx, Ly, alpha, beta, Lxmin, cellsize_wedge_top, cellsize_wedge_bottom, cellsize_footwall, 
                          vd, vc, vxa, vya, v_downgoing, 
                          sea_lvl_temp, lapse_rate, lab_temp, K, rho, c, H0, e_folding_depth):

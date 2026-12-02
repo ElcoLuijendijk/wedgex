@@ -39,6 +39,9 @@ import astropy.units as u
 # equations for particle trajectories
 import lib.wedgeqs as wedgeqs
 
+# settings of the cross-sections that can be modelled
+import lib.xsections as xsections
+
 # function wrappers to run multiple models and compare modelled and measured thermochron ages
 import lib.wedgex_model_functions as wedgex_model_functions
 
@@ -284,7 +287,7 @@ random_seed = 1
 
 # ## Cross-section specific settings
 # 
-# Settings that differ between cross-sections. The cross-section is selected with the variable xsection, or with the environment variable WEDGEX_XSECTION when running the calibration as a script, for instance `WEDGEX_XSECTION=central_nepal python wedgex_calibrate.py`. The thermal parameters are the same for all cross-sections, so that differences in the results reflect the kinematics.
+# Settings that differ between cross-sections. The settings of each cross-section (data file, geometry and age limit of reset ages) are defined in [lib/xsections.py](lib/xsections.py). The cross-section is selected with the variable xsection, or with the environment variable WEDGEX_XSECTION when running the calibration as a script, for instance `WEDGEX_XSECTION=central_nepal python wedgex_calibrate.py`. The thermal parameters are the same for all cross-sections, so that differences in the results reflect the kinematics.
 
 # In[ ]:
 
@@ -292,21 +295,10 @@ random_seed = 1
 # cross-section to calibrate, kuru_chu is the default case
 xsection = os.environ.get('WEDGEX_XSECTION', 'kuru_chu')
 
-# kuru_chu: geometry based on Long et al. (2012), Coutand et al. (2014) and McQuarrie and Ehlers (2015)
-# central_nepal: samples between 84 and 85.7 E compiled by McQuarrie and Ehlers (2017), distance to the
-# Main Frontal Thrust calculated with utilities/prepare_central_nepal_data.py. The basal slope follows the planar
-# Main Himalayan Thrust with a dip of 10 degrees of Bollinger et al. (2006), the surface slope approximates an
-# elevation of 5 km at 150 km from the Main Frontal Thrust. MAr ages above 30 Ma are not reset and are removed.
-xsection_settings = {
-    'kuru_chu': {'thermochron_data_file': 'data/thermochron_data_projected.csv',
-                 'L': 200e3 * u.m, 'alpha': 0.034, 'beta': -0.17, 'reset_age_limit': 100.0},
-    'central_nepal': {'thermochron_data_file': 'data/thermochron_data_central_nepal_projected.csv',
-                      'L': 200e3 * u.m, 'alpha': 0.033, 'beta': -0.176, 'reset_age_limit': 30.0},
-}
-
-settings = xsection_settings[xsection]
+# the settings of each cross-section are defined in lib/xsections.py
+settings = xsections.get_xsection_settings(xsection)
 thermochron_data_file = settings['thermochron_data_file']
-L = settings['L']
+L = settings['L'] * u.m
 alpha = settings['alpha']
 beta = settings['beta']
 reset_age_limit = settings['reset_age_limit']
@@ -371,29 +363,14 @@ print('timesteps (yr):\n', t / 1e6)
 
 
 # ## Load thermochron data
+# 
+# Ages that are equal to or older than `reset_age_limit` are regarded as not reset in the wedge and are removed when `remove_non_reset_ages` is `True`.
 
 # In[8]:
 
 
-df = pd.read_csv(thermochron_data_file)
-
-df[thermochronometer_col].unique()
-
-print('thermochron data systems in file: ', df[thermochronometer_col].unique())
-
-
-# ## Remove anomalously old ages
-
-# In[9]:
-
-
-if remove_non_reset_ages is True:
-
-    print('ages before removing non-reset ages:\n', df['age'].describe())
-
-    df = df[df['age'] < reset_age_limit]
-
-    print('ages after removing non-reset ages:\n', df['age'].describe())
+df = xsections.load_thermochron_data(thermochron_data_file,
+                                     reset_age_limit if remove_non_reset_ages is True else None)
 
 
 # ## Get sample data

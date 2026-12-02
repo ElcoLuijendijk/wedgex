@@ -17,6 +17,8 @@ Conceptual model of an orogenic wedge  |  Modelled particle trajectories, exhuma
 
 Run the jupyter notebook [wedgex.ipynb](wedgex.ipynb) to calculate particle trajectories and thermochronometer ages and, optionally, to calibrate parameter values to find the best match to thermochronometer data.
 
+The notebook is organised in three steps. In step 1 you choose the cross-section to model, which sets the geometry of the wedge and the thermochronology data. In step 2 you choose the velocities in the wedge, either the values found by calibrating the model to the data with [wedgex_calibrate.ipynb](wedgex_calibrate.ipynb) or your own values. Step 3 contains the other model settings, which normally do not need to be changed. Two cross-sections are included, `kuru_chu` (eastern Bhutan Himalaya, the default) and `central_nepal`. The settings of each cross-section are defined in [lib/xsections.py](lib/xsections.py), and step 1 of the notebook explains how to add a new cross-section.
+
 
 ### or by running a minimal example:
 

@@ -8,7 +8,6 @@ Run from the main wedgex directory: python utilities/plot_misfit_maps.py
 The figure is saved as fig/misfit_maps.png and fig/misfit_maps.pdf.
 """
 
-import glob
 import os
 import sys
 
@@ -23,6 +22,7 @@ from cmcrameri import cm
 # the scripts are run from the main wedgex directory, which contains the lib directory
 sys.path.insert(0, os.getcwd())
 import lib.figure_style
+from lib.xsections import find_calibration_file, read_best_calibration
 
 xsections = [('kuru_chu', 'Kuru Chu'), ('central_nepal', 'central Nepal')]
 metrics = [('RMSE', 'RMSE'), ('chisq', r'$\chi^2$')]
@@ -49,10 +49,9 @@ for i, (xsection, xs_label) in enumerate(xsections):
                            norm=matplotlib.colors.LogNorm(vmin=1.0, vmax=max_relative_error))
         ax.contour(z.columns, z.index * 1e3, relative, levels=contour_levels, colors='white', linewidths=0.8)
 
-        files = [f for f in glob.glob('data/calibrated_parameters_%s_%s_*.csv' % (xsection, metric))
-                 if 'all_starting_points' not in f]
-        if files:
-            best = pd.read_csv(max(files, key=os.path.getmtime)).sort_values('model_error').iloc[0]
+        calibration_file = find_calibration_file(xsection, metric)
+        if calibration_file is not None:
+            best = read_best_calibration(calibration_file)
             ax.plot(best['deform_part'], best['convergence'] * 1e3, marker='*', color='red', markersize=8,
                     ls='none', label='best calibration')
 

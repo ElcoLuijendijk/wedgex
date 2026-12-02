@@ -13,16 +13,17 @@ Run from the main wedgex directory: python utilities/compare_model_experiments.p
 The results are written to data/model_experiments_comparison.csv.
 """
 
-import glob
 import os
+import sys
 
 import numpy as np
 import pandas as pd
 
-# settings of the cross-sections, the same as in wedgex_calibrate.ipynb
-xsection_settings = {'kuru_chu': {'thermochron_data_file': 'data/thermochron_data_projected.csv', 'reset_age_limit': 100.0},
-                     'central_nepal': {'thermochron_data_file': 'data/thermochron_data_central_nepal_projected.csv',
-                                       'reset_age_limit': 30.0}}
+# the scripts are run from the main wedgex directory, which contains the lib directory
+sys.path.insert(0, os.getcwd())
+from lib.xsections import XSECTIONS as xsection_settings
+from lib.xsections import find_calibration_file
+
 thermochron_systems = ['AFT', 'ZHe', 'MAr']
 
 # number of calibrated parameters in each experiment
@@ -48,11 +49,9 @@ def best_model_error(xsection, experiment, metric):
     """
 
     name = xsection if experiment == 'full' else '%s_%s' % (xsection, experiment)
-    files = [f for f in glob.glob('data/calibrated_parameters_%s_%s_*.csv' % (name, metric))
-             if 'all_starting_points' not in f]
-    if not files:
+    fn = find_calibration_file(name, metric)
+    if fn is None:
         return None, None
-    fn = max(files, key=os.path.getmtime)
     return pd.read_csv(fn)['model_error'].min(), fn
 
 
