@@ -17,6 +17,10 @@ Conceptual model of an orogenic wedge  |  Modelled particle trajectories, exhuma
 
 Click the [Binder](https://mybinder.org/v2/gh/ElcoLuijendijk/wedgex/master?labpath=wedgex.ipynb) badge at the top of this page. This opens the notebook [wedgex.ipynb](wedgex.ipynb) on [mybinder.org](https://mybinder.org), with all modules installed, including FiPy and Gmsh for the numerical heat flow model. Starting Binder can take several minutes the first time. Binder sessions are temporary: download any files that you want to keep before closing the browser.
 
+### as a web page, without installing anything:
+
+Open [web/index.html](web/index.html) in a browser, after downloading the repository or the two files in the directory [web](web). The page shows rock particle paths, temperature histories and the exhumation rate for a wedge with a constant geothermal gradient, and updates them instantly when you move the sliders. It uses the same analytical solution as wedgex, translated to JavaScript in [web/wedgex_model.js](web/wedgex_model.js), and works offline. It does not include the numerical heat flow model or thermochronometer ages; use the notebook for those.
+
 ### with a Jupyter notebook:
 
 Run the jupyter notebook [wedgex.ipynb](wedgex.ipynb) to calculate particle trajectories and thermochronometer ages and, optionally, to calibrate parameter values to find the best match to thermochronometer data.
@@ -145,7 +149,7 @@ Note the following:
 
 ## Testing
 
-The analytical solution can be tested against numerical particle tracking by running `python -m pytest tests` in the main wedgex directory. This repeats the validation of the analytical solution that is described in the accompanying publication for the two example parameter sets, and requires [pytest](https://pytest.org).
+The analytical solution can be tested against numerical particle tracking by running `python -m pytest tests` in the main wedgex directory. This repeats the validation of the analytical solution that is described in the accompanying publication for the two example parameter sets, and requires [pytest](https://pytest.org). If [Node.js](https://nodejs.org) is installed, the tests also check that the JavaScript version of the analytical solution used by the web page gives the same results as the Python version.
 
 ## Additional notebooks
 

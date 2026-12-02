@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wedgex in the browser: exhumation of an orogenic wedge</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-1: #ffffff;
+    --surface-2: #f5f5f5;
+    --border: #dddddd;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --grid: #e6e6e6;
+    --wedge-fill: #f3efe6;
+    --wedge-line: #8a8a8a;
+    --isotherm: #c0392b;
+    --line-single: #257de0;
+    --ramp-start: #84b9f3;
+    --ramp-end: #0e3d7e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --surface-1: #191919;
+      --surface-2: #232323;
+      --border: #3a3a3a;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --grid: #2e2e2e;
+      --wedge-fill: #2a2722;
+      --wedge-line: #8a8a8a;
+      --isotherm: #eb6263;
+      --line-single: #338ced;
+      --ramp-start: #cce3fd;
+      --ramp-end: #1757ac;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--text-primary);
+    background: var(--surface-1);
+  }
+  main { max-width: 1280px; margin: 0 auto; padding: 20px 24px 40px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 0 0 6px; }
+  p { margin: 0 0 8px; }
+  .lead { color: var(--text-secondary); max-width: 900px; }
+  .layout { display: grid; grid-template-columns: 300px 1fr; gap: 24px; margin-top: 16px; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+  fieldset {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 0 0 12px;
+    padding: 8px 12px 10px;
+    background: var(--surface-2);
+  }
+  legend { font-weight: 600; padding: 0 4px; }
+  .control { margin: 6px 0 8px; }
+  .control label { display: flex; justify-content: space-between; gap: 8px; }
+  .control .value { font-variant-numeric: tabular-nums; color: var(--text-secondary); white-space: nowrap; }
+  .control input[type=range] { width: 100%; margin: 2px 0 0; }
+  .derived { color: var(--text-secondary); font-size: 13px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+  button {
+    font: inherit;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface-1);
+    color: var(--text-primary);
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--text-secondary); }
+  .chart { position: relative; margin-bottom: 20px; }
+  .chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 1100px) { .charts-row { grid-template-columns: 1fr; } }
+  .caption { color: var(--text-secondary); font-size: 13px; }
+  .tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 12px;
+    line-height: 1.4;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    white-space: nowrap;
+    display: none;
+    z-index: 2;
+    font-variant-numeric: tabular-nums;
+  }
+  svg text { fill: var(--text-secondary); font-size: 12px; }
+  svg .axis-title { fill: var(--text-primary); }
+  .notes { margin-top: 8px; max-width: 900px; color: var(--text-secondary); font-size: 13px; }
+  .notes p { margin-bottom: 6px; }
+  a { color: var(--line-single); }
+  code { font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>wedgex: exhumation of an orogenic wedge</h1>
+  <p class="lead">Rock particle paths in a wedge that is shortened by internal compression, transported along a basal detachment and grows by frontal and basal accretion. The paths come from the analytical solution of wedgex, with a constant geothermal gradient below the land surface. Move the sliders to see how the paths, temperature histories and exhumation rates change. Everything runs in your browser; nothing is installed or sent anywhere.</p>
+
+  <div class="layout">
+    <section aria-label="Model parameters">
+      <fieldset>
+        <legend>Wedge geometry</legend>
+        <div id="controls-geometry"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Velocities</legend>
+        <div id="controls-velocity"></div>
+        <div class="derived" id="derived-velocities"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Temperature</legend>
+        <div id="controls-temperature"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Display</legend>
+        <div id="controls-display"></div>
+      </fieldset>
+      <div class="buttons">
+        <button type="button" id="reset">Reset to Kuru Chu values</button>
+        <button type="button" id="download">Download paths (csv)</button>
+      </div>
+    </section>
+
+    <section aria-label="Model results">
+      <div class="chart" id="chart-section">
+        <h2>Particle paths in the wedge</h2>
+        <svg id="svg-section" viewBox="0 0 900 340" role="img" aria-label="Cross-section of the wedge with particle paths and isotherms"></svg>
+        <div class="tooltip"></div>
+        <p class="caption" id="caption-section"></p>
+      </div>
+      <div class="charts-row">
+        <div class="chart" id="chart-temperature">
+          <h2>Temperature history of each particle</h2>
+          <svg id="svg-temperature" viewBox="0 0 440 300" role="img" aria-label="Temperature against time for each particle"></svg>
+          <div class="tooltip"></div>
+        </div>
+        <div class="chart" id="chart-exhumation">
+          <h2>Exhumation rate at the land surface</h2>
+          <svg id="svg-exhumation" viewBox="0 0 440 300" role="img" aria-label="Present exhumation rate against distance to the tip of the wedge"></svg>
+          <div class="tooltip"></div>
+        </div>
+      </div>
+
+      <div class="notes">
+        <p>Each particle ends at the land surface at the present day, at the distance where its path meets the surface. Time runs back from the present, and paths stop where the particle was outside the wedge: below the basal detachment (basal accretion) or beyond the back of the wedge. Temperature is the surface temperature, which decreases with elevation, plus the geothermal gradient times the depth below the land surface. This is the option <code>fixed_gradient</code> of wedgex. The full model in the notebook also has a numerical heat flow model and calculates thermochronometer ages, which are not included here.</p>
+        <p>The equations divide by the compression velocity, so at least 1 percent of the convergence has to be taken up by internal compression. The exhumation rate is the rate at which rocks at the land surface approach the surface at the present day: 2 (beta - alpha) vc x / L + (beta - alpha) vd + vya - alpha vxa, with alpha and beta the slopes of the land surface and the detachment, vc and vd the (negative) compression and detachment velocities, and vxa and vya the accretion velocities. A negative rate means burial.</p>
+        <p>Model code and the full model: <a href="https://github.com/ElcoLuijendijk/wedgex">github.com/ElcoLuijendijk/wedgex</a>, doi <a href="https://doi.org/10.5281/zenodo.4571576">10.5281/zenodo.4571576</a>.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script src="wedgex_model.js"></script>
+<script>
+"use strict";
+
+// default values, close to the calibration for the Kuru Chu section in Bhutan
+const DEFAULTS = {
+  length: 200,
+  surfaceSlope: 1.95,
+  detachmentDip: 9.65,
+  convergence: 6.1,
+  detachmentShare: 0.52,
+  vxa: 0.0,
+  vya: 0.01,
+  surfaceTemperature: 24,
+  lapseRate: 7,
+  gradient: 15,
+  duration: 20,
+  spacing: 10,
+};
+
+const CONTROLS = [
+  ["controls-geometry", "length", "Length of the wedge", "km", 50, 400, 5, 0],
+  ["controls-geometry", "surfaceSlope", "Slope of the land surface", "degrees", 0, 6, 0.05, 2],
+  ["controls-geometry", "detachmentDip", "Dip of the basal detachment", "degrees", 1, 20, 0.05, 2],
+  ["controls-velocity", "convergence", "Convergence of the wedge", "mm/yr", 0.5, 25, 0.1, 1],
+  ["controls-velocity", "detachmentShare", "Share of transport along the detachment", "", 0, 0.99, 0.01, 2],
+  ["controls-velocity", "vxa", "Frontal accretion (horizontal)", "mm/yr", 0, 3, 0.05, 2],
+  ["controls-velocity", "vya", "Basal accretion (vertical)", "mm/yr", 0, 1, 0.005, 3],
+  ["controls-temperature", "surfaceTemperature", "Surface temperature at sea level", "deg C", -10, 35, 1, 0],
+  ["controls-temperature", "lapseRate", "Decrease of surface temperature with elevation", "deg C/km", 0, 10, 0.5, 1],
+  ["controls-temperature", "gradient", "Geothermal gradient", "deg C/km", 5, 60, 1, 0],
+  ["controls-display", "duration", "Time span", "Myr", 1, 100, 1, 0],
+  ["controls-display", "spacing", "Distance between particles", "km", 2, 50, 1, 0],
+];
+
+const N_TIMESTEPS = 401;
+const SVG_NS = "http://www.w3.org/2000/svg";
+const values = { ...DEFAULTS };
+const inputs = {};
+let lastResult = null;
+
+function buildControls() {
+  for (const [parent, key, label, unit, min, max, step, digits] of CONTROLS) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "control";
+    const id = "input-" + key;
+    wrapper.innerHTML =
+      `<label for="${id}"><span>${label}</span><span class="value"></span></label>` +
+      `<input type="range" id="${id}" min="${min}" max="${max}" step="${step}">`;
+    const input = wrapper.querySelector("input");
+    const output = wrapper.querySelector(".value");
+    input.value = values[key];
+    const show = () => {
+      output.textContent = Number(input.value).toFixed(digits) + (unit ? " " + unit : "");
+    };
+    show();
+    input.addEventListener("input", () => {
+      values[key] = Number(input.value);
+      show();
+      scheduleUpdate();
+    });
+    inputs[key] = { input, show };
+    document.getElementById(parent).appendChild(wrapper);
+  }
+}
+
+function modelParameters() {
+  const L = values.length * 1e3;
+  const alpha = Math.tan((values.surfaceSlope * Math.PI) / 180);
+  const beta = -Math.tan((values.detachmentDip * Math.PI) / 180);
+  const convergence = values.convergence / 1e3;
+  const vc = -(1 - values.detachmentShare) * convergence;
+  const vd = -values.detachmentShare * convergence;
+  const vxa = values.vxa / 1e3;
+  const vya = values.vya / 1e3;
+  const surfaceTemperature = values.surfaceTemperature;
+  const lapseRate = -values.lapseRate / 1e3;
+  const gradient = values.gradient / 1e3;
+  return { L, alpha, beta, vc, vd, vxa, vya, surfaceTemperature, lapseRate, gradient };
+}
+
+function runModel() {
+  const p = modelParameters();
+  const duration = values.duration * 1e6;
+  const t = Array.from({ length: N_TIMESTEPS }, (_, i) => (-duration * i) / (N_TIMESTEPS - 1));
+  const x0s = [];
+  for (let x0 = values.spacing * 1e3 / 2; x0 < p.L; x0 += values.spacing * 1e3) x0s.push(x0);
+  const particles = x0s.map((x0) => {
+    const { x, y } = wedgex.analyticalSolution(t, x0, p.alpha, p.beta, p.L, p.vc, p.vd, p.vxa, p.vya);
+    const T = x.map((xi, i) =>
+      wedgex.temperature(xi, y[i], p.alpha, p.surfaceTemperature, p.lapseRate, p.gradient));
+    return { x0, x, y, T };
+  });
+  return { p, t, particles };
+}
+
+// small helpers for drawing svg charts
+function el(name, attrs, parent) {
+  const node = document.createElementNS(SVG_NS, name);
+  for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, v);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+
+function text(parent, x, y, content, attrs) {
+  const node = el("text", { x, y, ...(attrs || {}) }, parent);
+  node.textContent = content;
+  return node;
+}
+
+function scale(d0, d1, r0, r1) {
+  return (v) => r0 + ((v - d0) / (d1 - d0)) * (r1 - r0);
+}
+
+function niceStep(range, target) {
+  const raw = range / target;
+  const power = Math.pow(10, Math.floor(Math.log10(raw)));
+  const unit = raw / power;
+  const nice = unit < 1.5 ? 1 : unit < 3.5 ? 2 : unit < 7.5 ? 5 : 10;
+  return nice * power;
+}
+
+function ticks(d0, d1, target) {
+  const lo = Math.min(d0, d1);
+  const hi = Math.max(d0, d1);
+  const step = niceStep(hi - lo, target);
+  const out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+
+function axes(svg, box, sx, sy, xDomain, yDomain, xTitle, yTitle, xTarget, yTarget) {
+  const grid = el("g", {}, svg);
+  for (const v of ticks(yDomain[0], yDomain[1], yTarget)) {
+    el("line", { x1: box.left, x2: box.right, y1: sy(v), y2: sy(v), stroke: "var(--grid)" }, grid);
+    text(grid, box.left - 6, sy(v) + 4, fmt(v), { "text-anchor": "end" });
+  }
+  for (const v of ticks(xDomain[0], xDomain[1], xTarget)) {
+    el("line", { x1: sx(v), x2: sx(v), y1: box.top, y2: box.bottom, stroke: "var(--grid)" }, grid);
+    text(grid, sx(v), box.bottom + 16, fmt(v), { "text-anchor": "middle" });
+  }
+  text(svg, (box.left + box.right) / 2, box.bottom + 34, xTitle, { "text-anchor": "middle", class: "axis-title" });
+  text(svg, 14, (box.top + box.bottom) / 2, yTitle, {
+    "text-anchor": "middle",
+    class: "axis-title",
+    transform: `rotate(-90 14 ${(box.top + box.bottom) / 2})`,
+  });
+}
+
+function fmt(v) {
+  return Math.abs(v) >= 100 || Number.isInteger(v) ? String(Math.round(v)) : String(+v.toFixed(2));
+}
+
+function linePath(xs, ys, sx, sy) {
+  let d = "";
+  let pen = false;
+  for (let i = 0; i < xs.length; i++) {
+    if (!Number.isFinite(xs[i]) || !Number.isFinite(ys[i])) {
+      pen = false;
+      continue;
+    }
+    d += (pen ? "L" : "M") + sx(xs[i]).toFixed(1) + "," + sy(ys[i]).toFixed(1);
+    pen = true;
+  }
+  return d;
+}
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.trim().slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function rampColor(fraction) {
+  const style = getComputedStyle(document.documentElement);
+  const a = hexToRgb(style.getPropertyValue("--ramp-start"));
+  const b = hexToRgb(style.getPropertyValue("--ramp-end"));
+  const c = a.map((v, i) => Math.round(v + (b[i] - v) * fraction));
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
+}
+
+function particleColors(particles) {
+  const n = particles.length;
+  return particles.map((_, i) => rampColor(n > 1 ? i / (n - 1) : 0.5));
+}
+
+// nearest point tooltip, used by all charts
+function attachTooltip(svg, points, highlight) {
+  const chart = svg.parentElement;
+  const tip = chart.querySelector(".tooltip");
+  const marker = el("circle", { r: 5, fill: "none", stroke: "var(--text-primary)", "stroke-width": 2, visibility: "hidden" }, svg);
+  svg.onmousemove = (event) => {
+    const box = svg.getBoundingClientRect();
+    const factor = svg.viewBox.baseVal.width / box.width;
+    const mx = (event.clientX - box.left) * factor;
+    const my = (event.clientY - box.top) * factor;
+    let best = null;
+    let bestDistance = 30 * factor;
+    for (const pt of points) {
+      const distance = Math.hypot(pt.px - mx, pt.py - my);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = pt;
+      }
+    }
+    if (!best) {
+      svg.onmouseleave();
+      return;
+    }
+    marker.setAttribute("cx", best.px);
+    marker.setAttribute("cy", best.py);
+    marker.setAttribute("visibility", "visible");
+    if (highlight) highlight(best.group);
+    tip.innerHTML = best.html;
+    tip.style.display = "block";
+    const chartBox = chart.getBoundingClientRect();
+    let left = event.clientX - chartBox.left + 14;
+    if (left + tip.offsetWidth > chartBox.width) left -= tip.offsetWidth + 28;
+    tip.style.left = left + "px";
+    tip.style.top = event.clientY - chartBox.top + 14 + "px";
+  };
+  svg.onmouseleave = () => {
+    marker.setAttribute("visibility", "hidden");
+    tip.style.display = "none";
+    if (highlight) highlight(null);
+  };
+}
+
+function highlighter(paths) {
+  return (group) => {
+    paths.forEach((path, i) => {
+      path.setAttribute("opacity", group === null || group === i ? 1 : 0.25);
+      path.setAttribute("stroke-width", group === i ? 3 : 2);
+    });
+  };
+}
+
+function particleInfo(particle, t, i) {
+  return (
+    `Particle ending at ${(particle.x0 / 1e3).toFixed(0)} km<br>` +
+    `${(-t[i] / 1e6).toFixed(2)} Myr ago<br>` +
+    `distance ${(particle.x[i] / 1e3).toFixed(1)} km, elevation ${(particle.y[i] / 1e3).toFixed(1)} km<br>` +
+    `temperature ${particle.T[i].toFixed(0)} deg C`
+  );
+}
+
+function drawSection(result, colors) {
+  const svg = document.getElementById("svg-section");
+  svg.replaceChildren();
+  const { p, t, particles } = result;
+  const box = { left: 56, right: 830, top: 10, bottom: 290 };
+  const yMin = p.beta * p.L;
+  const yMax = Math.max(p.alpha * p.L, 0) + 0.05 * (p.alpha * p.L - yMin);
+  const sx = scale(0, p.L / 1e3, box.left, box.right);
+  const sy = scale(yMin / 1e3, yMax / 1e3, box.bottom, box.top);
+  axes(svg, box, sx, sy, [0, p.L / 1e3], [yMin / 1e3, yMax / 1e3],
+    "Distance to the tip of the wedge (km)", "Elevation (km)", 10, 5);
+
+  const outline = [[0, 0], [p.L, p.alpha * p.L], [p.L, p.beta * p.L]];
+  el("polygon", {
+    points: outline.map(([x, y]) => `${sx(x / 1e3)},${sy(y / 1e3)}`).join(" "),
+    fill: "var(--wedge-fill)",
+    stroke: "var(--wedge-line)",
+    "stroke-width": 1.5,
+  }, svg);
+
+  // isotherms are straight lines; each starts where it meets the detachment
+  const tBase = wedgex.temperature(p.L, p.beta * p.L, p.alpha, p.surfaceTemperature, p.lapseRate, p.gradient);
+  const isothermStep = niceStep(tBase, 6);
+  const slopeFactor = p.alpha - p.beta + (p.lapseRate * p.alpha) / p.gradient;
+  for (let T = isothermStep; T < tBase; T += isothermStep) {
+    const xStart = Math.max((T - p.surfaceTemperature) / p.gradient / slopeFactor, 0);
+    if (xStart >= p.L) continue;
+    const yAt = (x) => p.alpha * x - (T - p.surfaceTemperature - p.lapseRate * p.alpha * x) / p.gradient;
+    el("line", {
+      x1: sx(xStart / 1e3), y1: sy(yAt(xStart) / 1e3), x2: sx(p.L / 1e3), y2: sy(yAt(p.L) / 1e3),
+      stroke: "var(--isotherm)", "stroke-width": 1, "stroke-dasharray": "4 3", opacity: 0.8,
+    }, svg);
+    text(svg, sx(p.L / 1e3) + 6, sy(yAt(p.L) / 1e3) + 4, `${T} deg C`);
+  }
+
+  const points = [];
+  const paths = particles.map((particle, j) => {
+    const path = el("path", {
+      d: linePath(particle.x.map((v) => v / 1e3), particle.y.map((v) => v / 1e3), sx, sy),
+      fill: "none", stroke: colors[j], "stroke-width": 2, "stroke-linejoin": "round",
+    }, svg);
+    for (let i = 0; i < t.length; i += 4) {
+      if (Number.isFinite(particle.x[i])) {
+        points.push({
+          px: sx(particle.x[i] / 1e3), py: sy(particle.y[i] / 1e3), group: j,
+          html: particleInfo(particle, t, i),
+        });
+      }
+    }
+    return path;
+  });
+
+  // dots at a regular time interval along each path
+  const step = Math.max(1, Math.round(niceStep(values.duration, 10) / values.duration * (N_TIMESTEPS - 1)));
+  const dots = el("g", {}, svg);
+  particles.forEach((particle, j) => {
+    for (let i = step; i < t.length; i += step) {
+      if (Number.isFinite(particle.x[i])) {
+        el("circle", { cx: sx(particle.x[i] / 1e3), cy: sy(particle.y[i] / 1e3), r: 2.2, fill: colors[j] }, dots);
+      }
+    }
+  });
+
+  const exaggeration = ((box.bottom - box.top) / (yMax - yMin)) / ((box.right - box.left) / p.L);
+  document.getElementById("caption-section").textContent =
+    `Lines are particle paths, lighter lines end closer to the tip of the wedge, with a dot every ${fmt(niceStep(values.duration, 10))} Myr. Dashed red lines are isotherms. Vertical exaggeration ${exaggeration.toFixed(1)} times.`;
+  attachTooltip(svg, points, highlighter(paths));
+}
+
+function drawTemperature(result, colors) {
+  const svg = document.getElementById("svg-temperature");
+  svg.replaceChildren();
+  const { t, particles } = result;
+  const box = { left: 56, right: 430, top: 10, bottom: 250 };
+  let tMax = 0;
+  for (const particle of particles) for (const T of particle.T) if (Number.isFinite(T)) tMax = Math.max(tMax, T);
+  tMax = Math.max(tMax, 50);
+  const duration = values.duration;
+  const sx = scale(duration, 0, box.left, box.right);
+  const sy = scale(0, tMax * 1.05, box.bottom, box.top);
+  axes(svg, box, sx, sy, [duration, 0], [0, tMax * 1.05], "Time before present (Myr)", "Temperature (deg C)", 5, 5);
+  const points = [];
+  const ages = t.map((v) => -v / 1e6);
+  const paths = particles.map((particle, j) => {
+    const path = el("path", {
+      d: linePath(ages, particle.T, sx, sy),
+      fill: "none", stroke: colors[j], "stroke-width": 2, "stroke-linejoin": "round",
+    }, svg);
+    for (let i = 0; i < t.length; i += 4) {
+      if (Number.isFinite(particle.T[i])) {
+        points.push({ px: sx(ages[i]), py: sy(particle.T[i]), group: j, html: particleInfo(particle, t, i) });
+      }
+    }
+    return path;
+  });
+  attachTooltip(svg, points, highlighter(paths));
+}
+
+function drawExhumation(result) {
+  const svg = document.getElementById("svg-exhumation");
+  svg.replaceChildren();
+  const { p } = result;
+  const box = { left: 56, right: 430, top: 10, bottom: 250 };
+  const xs = Array.from({ length: 101 }, (_, i) => (p.L * i) / 100);
+  const rates = xs.map((x) => wedgex.exhumationRate(x, p.alpha, p.beta, p.L, p.vc, p.vd, p.vxa, p.vya) * 1e3);
+  const lo = Math.min(0, ...rates);
+  const hi = Math.max(...rates, 0.1) * 1.1;
+  const sx = scale(0, p.L / 1e3, box.left, box.right);
+  const sy = scale(lo, hi, box.bottom, box.top);
+  axes(svg, box, sx, sy, [0, p.L / 1e3], [lo, hi], "Distance to the tip of the wedge (km)", "Exhumation rate (mm/yr)", 5, 5);
+  el("line", { x1: box.left, x2: box.right, y1: sy(0), y2: sy(0), stroke: "var(--text-secondary)" }, svg);
+  el("path", {
+    d: linePath(xs.map((v) => v / 1e3), rates, sx, sy),
+    fill: "none", stroke: "var(--line-single)", "stroke-width": 2,
+  }, svg);
+  const points = xs.map((x, i) => ({
+    px: sx(x / 1e3), py: sy(rates[i]), group: null,
+    html: `${(x / 1e3).toFixed(0)} km from the tip<br>exhumation rate ${rates[i].toFixed(2)} mm/yr`,
+  }));
+  attachTooltip(svg, points, null);
+}
+
+function showDerived(p) {
+  document.getElementById("derived-velocities").innerHTML =
+    `compression vc ${(p.vc * 1e3).toFixed(2)} mm/yr, detachment vd ${(p.vd * 1e3).toFixed(2)} mm/yr<br>` +
+    `slopes alpha ${p.alpha.toFixed(3)}, beta ${p.beta.toFixed(3)} m/m`;
+}
+
+function update() {
+  const result = runModel();
+  lastResult = result;
+  const colors = particleColors(result.particles);
+  showDerived(result.p);
+  drawSection(result, colors);
+  drawTemperature(result, colors);
+  drawExhumation(result);
+}
+
+let pending = false;
+function scheduleUpdate() {
+  if (pending) return;
+  pending = true;
+  requestAnimationFrame(() => {
+    pending = false;
+    update();
+  });
+}
+
+function downloadCsv() {
+  const { t, particles } = lastResult;
+  const rows = ["final_distance_km,time_Myr,distance_km,elevation_km,temperature_degC"];
+  for (const particle of particles) {
+    for (let i = 0; i < t.length; i++) {
+      if (!Number.isFinite(particle.x[i])) continue;
+      rows.push([
+        (particle.x0 / 1e3).toFixed(3), (t[i] / 1e6).toFixed(4), (particle.x[i] / 1e3).toFixed(4),
+        (particle.y[i] / 1e3).toFixed(4), particle.T[i].toFixed(2),
+      ].join(","));
+    }
+  }
+  const blob = new Blob([rows.join("\n") + "\n"], { type: "text/csv" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "wedgex_particle_paths.csv";
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+document.getElementById("reset").addEventListener("click", () => {
+  Object.assign(values, DEFAULTS);
+  for (const [key, { input, show }] of Object.entries(inputs)) {
+    input.value = values[key];
+    show();
+  }
+  update();
+});
+document.getElementById("download").addEventListener("click", downloadCsv);
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", update);
+
+buildControls();
+update();
+</script>
+</body>
+</html>
