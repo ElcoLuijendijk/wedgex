@@ -20,8 +20,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Jupyter and the widgets of the interactive section of the main notebook
-notebook = ["notebook", "ipywidgets"]
+# Jupyter, the widgets of the interactive section of the main notebook and the
+# colormaps of the figures
+notebook = ["notebook", "ipywidgets", "cmcrameri"]
 # two-dimensional numerical heat flow model
 numerical = ["fipy", "gmsh"]
 # distance of samples to the tip of the wedge, for wedgex project-data
