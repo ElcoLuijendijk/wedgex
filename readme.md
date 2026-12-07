@@ -15,7 +15,7 @@ Conceptual model of an orogenic wedge  |  Modelled particle trajectories, exhuma
 
 ### in your browser, without installing anything:
 
-Click the [Binder](https://mybinder.org/v2/gh/ElcoLuijendijk/wedgex/master?labpath=wedgex.ipynb) badge at the top of this page. This opens the notebook [wedgex.ipynb](wedgex.ipynb) on [mybinder.org](https://mybinder.org). Starting Binder can take several minutes the first time. Binder sessions are temporary: download any files that you want to keep before closing the browser.
+Click the [Binder](https://mybinder.org/v2/gh/ElcoLuijendijk/wedgex/master?labpath=wedgex.ipynb) icon at the top of this page. This opens the notebook [wedgex.ipynb](wedgex.ipynb) on [mybinder.org](https://mybinder.org). Starting Binder can take several minutes the first time. Binder sessions are temporary: download any files that you want to keep before closing the browser.
 
 ### as a web page, without installing anything:
 
@@ -39,9 +39,9 @@ wedgex calibrate --xsection central_nepal --metric chisq --n-jobs 4
 wedgex misfit-map --xsection central_nepal --metric chisq
 ````
 
-`wedgex calibrate --help` shows all calibration options. The calibration can take many hours and each parallel calibration needs about 1.3 GB of memory. The calibration starts from several starting points and prints a line each time one of them is finished. If the calibration is interrupted, run the same command again. The results of the finished starting points are saved in `data/calibration_checkpoints` and are not calculated again.
+`wedgex calibrate --help` shows all calibration options. Note that calibration can take many hours and needs about 1.3 GB of memory. The calibration starts from several starting points and prints a line each time one of them is finished. If the calibration is interrupted, run the same command again to start where the calibration left off. The results of the finished starting points are saved in `data/calibration_checkpoints`.
 
-After a calibration, `wedgex misfit-map` calculates the model error for a grid of total convergence rates and shares of transport along the basal detachment, with the other velocities fixed at the best calibration. It shows how well these two parameters are constrained by the data: it prints the range of both parameters for which the model error is within 5, 10 and 25 percent of the lowest model error, and saves a figure of the model error in `fig/`. These ranges are the values that fit the data almost as well as the best fit, not formal confidence intervals. Without installing wedgex, use `python -m wedgex` instead of `wedgex`.
+After calibration, `wedgex misfit-map` calculates the model error for a grid of total convergence rates and shares of transport along the basal detachment, with the other velocities fixed at the best calibration. It shows how well these two parameters are constrained by the data: it prints the range of both parameters for which the model error is within 5, 10 and 25 percent of the lowest model error, and saves a figure of the model error in `fig/`. These ranges are the values that fit the data almost as well as the best fit, not formal confidence intervals. Without installing wedgex, use `python -m wedgex` instead of `wedgex`.
 
 
 ### or by running a minimal example:
@@ -119,14 +119,14 @@ The thermochronology data of a cross-section are stored in a csv file, with one 
 
 The minimal example only requires [numpy](https://numpy.org/) and [matplotlib](https://matplotlib.org/).
 
-The notebooks require in addition [ipywidgets](https://ipywidgets.readthedocs.io), [pandas](https://pandas.pydata.org/), [scipy](https://www.scipy.org/), [scikit-learn](https://scikit-learn.org), [astropy](https://www.astropy.org/), and [Jupyter](https://jupyter.org/) to run the notebooks. The colormap package [cmcrameri](https://pypi.org/project/cmcrameri/) is used for the colormaps of the figures; without it the notebooks use matplotlib colormaps, which changes the colors of the temperature field figure. The command `wedgex project-data` needs [pyproj](https://pyproj4.github.io/pyproj/). The notebooks in the [utilities](utilities) directory, which are used to extract the thermochronology data along the cross-section and to create a location map, also need [geopandas](https://geopandas.org), [shapely](https://shapely.readthedocs.io), [pyproj](https://pyproj4.github.io/pyproj/) and [cartopy](https://scitools.org.uk/cartopy/). These are not included in the conda environment file below.
+The notebooks also require [ipywidgets](https://ipywidgets.readthedocs.io), [pandas](https://pandas.pydata.org/), [scipy](https://www.scipy.org/), [scikit-learn](https://scikit-learn.org), [astropy](https://www.astropy.org/), and [Jupyter](https://jupyter.org/) to run the notebooks. The colormap package [cmcrameri](https://pypi.org/project/cmcrameri/) is used for the colormaps of the figures. When this is not availablethe notebooks use matplotlib colormaps instead. The command `wedgex project-data` requires [pyproj](https://pyproj4.github.io/pyproj/). The notebooks in the [utilities](utilities) directory, which are used to extract the thermochronology data along the cross-section and to create a location map, also need [geopandas](https://geopandas.org), [shapely](https://shapely.readthedocs.io), [pyproj](https://pyproj4.github.io/pyproj/) and [cartopy](https://scitools.org.uk/cartopy/). These are not included in the conda environment file below.
 
 The numerical heat flow model ([wedgex/heat_flow_model.py](wedgex/heat_flow_model.py)), which is used to calculate the temperature field of the wedge in the main notebook, requires [FiPy](https://www.ctcms.nist.gov/fipy/) and the mesh generator [Gmsh](https://gmsh.info/). The heat flow model is optional: without FiPy and Gmsh the main notebook automatically uses a one-dimensional thermal model (`thermal_history_model = '1d_advection'`). A fixed geothermal gradient (`'fixed_gradient'`) is also available.
 
 
 ## Installing the heat flow model
 
-The easiest way to install all modules including FiPy and Gmsh is to create a new [conda](https://conda-forge.org/download/) environment using the environment file [fipy_environment/wedgex-environment.yml](fipy_environment/wedgex-environment.yml). Navigate to the wedgex directory in a terminal and type:
+The easiest way to install all modules that are required to run the heat flow model to calculate the temperature in the orogenic wedge is to create a new [conda](https://conda-forge.org/download/) environment using the environment file [fipy_environment/wedgex-environment.yml](fipy_environment/wedgex-environment.yml). Navigate to the wedgex directory in a terminal and type:
 
 ````bash
 conda env create -f fipy_environment/wedgex-environment.yml
@@ -156,7 +156,7 @@ The analytical solution can be tested against numerical particle tracking by run
 * The notebook [utilities/extract_xsection_data.ipynb](utilities/extract_xsection_data.ipynb) can be used to automatically extract thermochronology data along a cross-section. The cross-section is defined by a shapefile ([data/xsections.shp](data/xsections.shp)), and the thermchronology data are located in a csv file ([data/thermochron_data.csv](data/thermochron_data.csv)).
 
 ## Authors
-**Elco Luijendijk**, University of Göttingen & RWTH Aachen, <elco.luijendijk-at-posteo.de>
+**Elco Luijendijk**, University of Bergen <elco.luijendijk-at-uib.no>
 
 
 ## Reference
