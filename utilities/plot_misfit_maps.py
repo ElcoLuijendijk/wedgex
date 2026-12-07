@@ -25,7 +25,9 @@ sys.path.insert(0, os.getcwd())
 import wedgex.figure_style
 from wedgex.xsections import find_calibration_file, read_best_calibration
 
-xsections = [("kuru_chu", "Kuru Chu"), ("central_nepal", "central Nepal")]
+# the data set of Ghoshal et al. (2020) contains MAr ages without errors, so it is only
+# calibrated with the RMSE
+xsections = [("kuru_chu", "Kuru Chu"), ("central_nepal_ghoshal2020", "central Nepal")]
 metrics = [("RMSE", "RMSE"), ("chisq", r"$\chi^2$")]
 contour_levels = [1.05, 1.1, 1.25]
 
@@ -50,16 +52,14 @@ row_limits = [[0.0, np.inf] for _ in xsections]
 for i, (xsection, xs_label) in enumerate(xsections):
     for j, (metric, metric_label) in enumerate(metrics):
         ax = axs[i, j]
-        fn = "data/misfit_map_%s_%s.csv" % (xsection, metric)
+        fn = f"data/misfit_map_{xsection}_{metric}.csv"
         if not os.path.exists(fn):
-            ax.set_title(
-                "%s, %s: no results" % (xs_label, metric_label), fontsize="medium"
-            )
+            ax.axis("off")
             continue
         calibration_file = find_calibration_file(xsection, metric)
         if calibration_file is None:
             ax.set_title(
-                "%s, %s: no calibration" % (xs_label, metric_label), fontsize="medium"
+                f"{xs_label}, {metric_label}: no calibration", fontsize="medium"
             )
             continue
         best = read_best_calibration(calibration_file)
@@ -103,7 +103,7 @@ for i, (xsection, xs_label) in enumerate(xsections):
         ax.set_yticks([2, 3, 5, 10, 20, 50])
         ax.yaxis.set_major_formatter(matplotlib.ticker.ScalarFormatter())
         ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
-        ax.set_title("%s, %s" % (xs_label, metric_label), fontsize="medium")
+        ax.set_title(f"{xs_label}, {metric_label}", fontsize="medium")
         ax.text(
             0.02,
             0.98,
@@ -128,5 +128,5 @@ cb.ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
 cb.set_label("Model error relative to the minimum")
 
 for ext in ["png", "pdf"]:
-    fig.savefig("fig/misfit_maps.%s" % ext, dpi=200)
+    fig.savefig(f"fig/misfit_maps.{ext}", dpi=200)
 print("figure saved as fig/misfit_maps.png and fig/misfit_maps.pdf")

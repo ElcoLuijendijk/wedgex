@@ -72,3 +72,5 @@ def test_web_model_matches_python(parameters: tuple) -> None:
         )
         depth = alpha * x - y
         assert rate == pytest.approx((depth[1] - depth[0]) / -dt, rel=1e-5)
+        python_rate = wedgeqs.exhumation_rate(x0, alpha, beta, L, vc, vd, vxa, vya)
+        assert rate == pytest.approx(float(python_rate), rel=1e-12)

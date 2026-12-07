@@ -9,7 +9,6 @@ import numpy as np
 
 
 def geometry_coefficients(alpha, beta):
-
     """
     Coefficients epsilon and zeta of the vertical velocity due to compression of the wedge, vyc = vn * (epsilon * y + zeta * x)
 
@@ -38,8 +37,9 @@ def geometry_coefficients(alpha, beta):
     return epsilon, zeta
 
 
-def analytical_solution(t, x0, alpha, beta, L, vc, vd, vxa, vya, remove_particles_outside_wedge=True):
-
+def analytical_solution(
+    t, x0, alpha, beta, L, vc, vd, vxa, vya, remove_particles_outside_wedge=True
+):
     """
     Analytical solution for rock particle trajectories in an orogenic wedge subject to compression, transport and
     accretion
@@ -90,24 +90,25 @@ def analytical_solution(t, x0, alpha, beta, L, vc, vd, vxa, vya, remove_particle
     x = (x0 + vxt / vn) * np.exp(vn * t) - vxt / vn
 
     # solution for the vertical position of rock particles over time
-    y = (alpha * x0
-         + beta * (x0 + vxt / vn) * (np.exp(vn * (1 - epsilon) * t) - 1)
-         - ((vyt - zeta * vxt) / (vn * epsilon) * (np.exp(-vn*epsilon*t) - 1))) \
-        * np.exp(vn * epsilon * t)
+    y = (
+        alpha * x0
+        + beta * (x0 + vxt / vn) * (np.exp(vn * (1 - epsilon) * t) - 1)
+        - ((vyt - zeta * vxt) / (vn * epsilon) * (np.exp(-vn * epsilon * t) - 1))
+    ) * np.exp(vn * epsilon * t)
 
     # remove particles below bottom wedge
     b = beta * x
     below_domain = y <= b
     left_of_bnd = x <= 0
     right_of_bnd = x >= L
-    
+
     if remove_particles_outside_wedge is True:
         y[below_domain] = np.nan
         x[below_domain] = np.nan
-        
+
         x[left_of_bnd] = np.nan
         y[left_of_bnd] = np.nan
-        
+
         x[right_of_bnd] = np.nan
         y[right_of_bnd] = np.nan
 
@@ -117,14 +118,14 @@ def analytical_solution(t, x0, alpha, beta, L, vc, vd, vxa, vya, remove_particle
             y[below_domain] = b[below_domain]
         if np.any(left_of_bnd):
             x[left_of_bnd] = 0.0
-            if np.any(left_of_bnd==False):
-                y[left_of_bnd] = y[left_of_bnd==False][-1]
-            #else:
+            if np.any(left_of_bnd == False):
+                y[left_of_bnd] = y[left_of_bnd == False][-1]
+            # else:
             #    y[left_of_bnd] = y[0]
         if np.any(right_of_bnd):
             x[right_of_bnd] = L
-            if np.any(right_of_bnd==False):
-                y[right_of_bnd] = y[right_of_bnd==False][-1]
+            if np.any(right_of_bnd == False):
+                y[right_of_bnd] = y[right_of_bnd == False][-1]
             else:
                 y[right_of_bnd] = y[0]
 
@@ -132,7 +133,6 @@ def analytical_solution(t, x0, alpha, beta, L, vc, vd, vxa, vya, remove_particle
 
 
 def analytical_solution_simplified(t, x0, alpha, beta, L, vc, vd, vxa, vya):
-
     """
     Simplified analytical solution for rock particle trajectories
     in an orogenic wedge subject to compression, transport and accretion
@@ -170,7 +170,7 @@ def analytical_solution_simplified(t, x0, alpha, beta, L, vc, vd, vxa, vya):
     """
 
     # geometry coefficient
-    epsilon, zeta = geometry_coefficients(alpha, beta)
+    epsilon, _zeta = geometry_coefficients(alpha, beta)
 
     # calculate normalized compression velocity
     vn = vc / L
@@ -183,7 +183,7 @@ def analytical_solution_simplified(t, x0, alpha, beta, L, vc, vd, vxa, vya):
     x = (x0 + vxt / vn) * np.exp(vn * t) - vxt / vn
 
     # solution for the depth of rock particles over time
-    d = - vyt * t + (alpha - beta) * x0 * (np.exp(vn * t) - np.exp(epsilon * vn * t))
+    d = -vyt * t + (alpha - beta) * x0 * (np.exp(vn * t) - np.exp(epsilon * vn * t))
 
     # calculate vertical position
     y = alpha * x0 - d
@@ -196,8 +196,9 @@ def analytical_solution_simplified(t, x0, alpha, beta, L, vc, vd, vxa, vya):
     return x, y
 
 
-def velocity_compression_and_transport(xs, ys, alpha, beta, L, vc, vd, vxa, vya, return_all=False):
-
+def velocity_compression_and_transport(
+    xs, ys, alpha, beta, L, vc, vd, vxa, vya, return_all=False
+):
     """
     Calculate the velocity of rock particles inside an orogenic wedge due to transport, compression and accretion
 
@@ -253,8 +254,42 @@ def velocity_compression_and_transport(xs, ys, alpha, beta, L, vc, vd, vxa, vya,
         return vx, vy
 
 
-def numerical_particle_trajectory(t, x0, alpha, beta, L, vc, vd, vxa, vya):
+def exhumation_rate(x, alpha, beta, L, vc, vd, vxa, vya, return_all=False):
+    """Calculate the exhumation rate at the land surface of a steady-state wedge.
 
+    The exhumation rate is the rate at which rocks at the land surface approach the
+    surface, which equals the erosion rate of the steady-state land surface. It is
+    the time derivative of the depth below the surface of the analytical solution
+    at t = 0: E = 2 (beta - alpha) vc x / L + (beta - alpha) vd + vya - alpha vxa.
+    The same equation is used by exhumationRate in web/wedgex_model.js.
+
+    Args:
+        x: Distance from the tip of the wedge (m).
+        alpha: Slope of the land surface (m/m).
+        beta: Slope of the base of the wedge (m/m).
+        L: Length of the wedge (m).
+        vc: Horizontal compression velocity of the wedge.
+        vd: Horizontal transport velocity along the basal detachment.
+        vxa: Horizontal accretion velocity.
+        vya: Vertical accretion velocity.
+        return_all: If True, also return the contributions of compression and of
+            transport and accretion.
+
+    Returns:
+        Exhumation rate in the units of the velocities, positive for exhumation.
+        With return_all, a tuple of the total exhumation rate, the contribution of
+        compression and the contribution of transport and accretion.
+    """
+    x = np.asarray(x, dtype=float)
+    compression = 2.0 * (beta - alpha) * vc * x / L
+    transport = np.full_like(x, (beta - alpha) * vd + vya - alpha * vxa)
+    total = compression + transport
+    if return_all is True:
+        return total, compression, transport
+    return total
+
+
+def numerical_particle_trajectory(t, x0, alpha, beta, L, vc, vd, vxa, vya):
     """
     Numerical particle tracking for rock particle trajectories inside an orogenic wedge
 
@@ -293,7 +328,9 @@ def numerical_particle_trajectory(t, x0, alpha, beta, L, vc, vd, vxa, vya):
     xp = [x0]
     yp = [x0 * alpha]
 
-    vx, vy = velocity_compression_and_transport(xp[-1], yp[-1], alpha, beta, L, vc, vd, vxa, vya)
+    vx, vy = velocity_compression_and_transport(
+        xp[-1], yp[-1], alpha, beta, L, vc, vd, vxa, vya
+    )
 
     dt = np.diff(t)
 
@@ -301,7 +338,9 @@ def numerical_particle_trajectory(t, x0, alpha, beta, L, vc, vd, vxa, vya):
         xp.append(xp[-1] + vx * dti)
         yp.append(yp[-1] + vy * dti)
 
-        vx, vy = velocity_compression_and_transport(xp[-1], yp[-1], alpha, beta, L, vc, vd, vxa, vya)
+        vx, vy = velocity_compression_and_transport(
+            xp[-1], yp[-1], alpha, beta, L, vc, vd, vxa, vya
+        )
 
     x = np.array(xp)
     y = np.array(yp)
@@ -312,9 +351,3 @@ def numerical_particle_trajectory(t, x0, alpha, beta, L, vc, vd, vxa, vya):
     y[outside_domain] = np.nan
 
     return x, y
-
-
-
-
-
-

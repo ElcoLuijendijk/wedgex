@@ -1,0 +1,4 @@
+threshold,deform_part_min,deform_part_max,deform_part_at_grid_edge,convergence_min,convergence_max,convergence_at_grid_edge
+1.05,0.15000000000000002,0.2,False,0.023296982465298655,0.023296982465298655,False
+1.1,0.05,0.35000000000000003,False,0.01989868650139396,0.02727563912072346,False
+1.25,0.0,0.4,True,0.01989868650139396,0.03193377041649428,False
