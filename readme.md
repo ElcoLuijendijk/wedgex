@@ -15,19 +15,18 @@ Conceptual model of an orogenic wedge  |  Modelled particle trajectories, exhuma
 
 ### in your browser, without installing anything:
 
-Click the [Binder](https://mybinder.org/v2/gh/ElcoLuijendijk/wedgex/master?labpath=wedgex.ipynb) badge at the top of this page. This opens the notebook [wedgex.ipynb](wedgex.ipynb) on [mybinder.org](https://mybinder.org), with all modules installed, including FiPy and Gmsh for the numerical heat flow model. Starting Binder can take several minutes the first time. Binder sessions are temporary: download any files that you want to keep before closing the browser.
+Click the [Binder](https://mybinder.org/v2/gh/ElcoLuijendijk/wedgex/master?labpath=wedgex.ipynb) badge at the top of this page. This opens the notebook [wedgex.ipynb](wedgex.ipynb) on [mybinder.org](https://mybinder.org). Starting Binder can take several minutes the first time. Binder sessions are temporary: download any files that you want to keep before closing the browser.
 
 ### as a web page, without installing anything:
 
-Open [web/index.html](web/index.html) in a browser, after downloading the repository or the three files in the directory [web](web). The page shows the conceptual model and rock particle paths, temperature histories and the exhumation rate for a wedge with a constant geothermal gradient, and updates them instantly when you move the sliders. It uses the same analytical solution as wedgex, translated to JavaScript in [web/wedgex_model.js](web/wedgex_model.js), and works offline. It does not include the numerical heat flow model or thermochronometer ages; use the notebook for those.
+Open [web/index.html](web/index.html) in a browser, after downloading the repository or the three files in the directory [web](web). The page shows the conceptual model and calculated rock particle paths, temperature histories and the exhumation rate for a wedge with a constant geothermal gradient, and updates them instantly when you move the sliders. It does not include the numerical heat flow model or thermochronometer ages, use the notebook for those.
 
 ### with a Jupyter notebook:
 
-Run the jupyter notebook [wedgex.ipynb](wedgex.ipynb) to calculate particle trajectories and thermochronometer ages and, optionally, to calibrate parameter values to find the best match to thermochronometer data.
+Run the jupyter notebook [wedgex.ipynb](wedgex.ipynb) to calculate particle trajectories, exhumation rates and and thermochronometer ages. You can also calibrate parameter values to find the best match to thermochronometer data.
 
-The notebook is organised in three steps. In step 1 you choose the cross-section to model, which sets the geometry of the wedge and the thermochronology data. In step 2 you choose the velocities in the wedge, either the values found by calibrating the model to the data with [wedgex_calibrate.ipynb](wedgex_calibrate.ipynb) or your own values. Step 3 contains the other model settings, which normally do not need to be changed. Two cross-sections are included, `kuru_chu` (eastern Bhutan Himalaya, the default) and `central_nepal`. The settings of each cross-section are stored in a small text file in the directory [xsections](xsections), for instance [xsections/kuru_chu.toml](xsections/kuru_chu.toml), and the section [Your own data](#your-own-data) below explains how to add a new cross-section.
+This notebook is organised in three steps. In step 1 you choose the cross-section to model, which sets the geometry of the wedge and the thermochronology data. In step 2 you choose the deformation parameters for the wedge. You can either use the values found by calibrating the model to the data with the separate calibration notebook [wedgex_calibrate.ipynb](wedgex_calibrate.ipynb) or specify your own values. Step 3 contains the other model settings, which normally do not need to be changed. Two cross-sections are included, `kuru_chu` (eastern Bhutan Himalaya, the default) and `central_nepal`. The settings of each cross-section are stored in a small text file in the directory [xsections](xsections),which contains the data for the Kuru Chu and central Nepal cross-sections. The section [Your own data](#your-own-data) below explains how to add a new cross-section.
 
-At the end of the notebook you can explore the model with sliders for the velocities in the wedge. The figure of the modelled and measured ages is updated within a few seconds with the numerical thermal model, or within a second with the one-dimensional thermal model. This needs the module [ipywidgets](https://ipywidgets.readthedocs.io), which is included in the installation below.
 
 ### from the command line:
 
@@ -40,7 +39,7 @@ wedgex calibrate --xsection central_nepal --metric chisq --n-jobs 4
 wedgex misfit-map --xsection central_nepal --metric chisq
 ````
 
-`wedgex calibrate --help` shows all calibration options. The calibration can take many hours and each parallel calibration needs about 1.3 GB of memory. The calibration starts from several starting points and prints a line each time one of them is finished. If the calibration is interrupted, run the same command again: the results of the finished starting points are saved in `data/calibration_checkpoints` and are not calculated again.
+`wedgex calibrate --help` shows all calibration options. The calibration can take many hours and each parallel calibration needs about 1.3 GB of memory. The calibration starts from several starting points and prints a line each time one of them is finished. If the calibration is interrupted, run the same command again. The results of the finished starting points are saved in `data/calibration_checkpoints` and are not calculated again.
 
 After a calibration, `wedgex misfit-map` calculates the model error for a grid of total convergence rates and shares of transport along the basal detachment, with the other velocities fixed at the best calibration. It shows how well these two parameters are constrained by the data: it prints the range of both parameters for which the model error is within 5, 10 and 25 percent of the lowest model error, and saves a figure of the model error in `fig/`. These ranges are the values that fit the data almost as well as the best fit, not formal confidence intervals. Without installing wedgex, use `python -m wedgex` instead of `wedgex`.
 
