@@ -30,7 +30,7 @@ This notebook is organised in three steps. In step 1 you choose the cross-sectio
 
 ### from the command line:
 
-After installing wedgex (see below), the command `wedgex` lists the cross-sections, checks a data file and runs the calibration. Run it from the main wedgex directory:
+After installing wedgex (see [Installation](#installation)), the command `wedgex` lists the cross-sections, checks a data file and runs the calibration. Run it from the main wedgex directory:
 
 ````bash
 wedgex list
@@ -41,7 +41,7 @@ wedgex misfit-map --xsection central_nepal --metric chisq
 
 `wedgex calibrate --help` shows all calibration options. Note that calibration can take many hours and needs about 1.3 GB of memory. The calibration starts from several starting points and prints a line each time one of them is finished. If the calibration is interrupted, run the same command again to start where the calibration left off. The results of the finished starting points are saved in `data/calibration_checkpoints`.
 
-After calibration, `wedgex misfit-map` calculates the model error for a grid of total convergence rates and shares of transport along the basal detachment, with the other velocities fixed at the best calibration. It shows how well these two parameters are constrained by the data: it prints the range of both parameters for which the model error is within 5, 10 and 25 percent of the lowest model error, and saves a figure of the model error in `fig/`. These ranges are the values that fit the data almost as well as the best fit, not formal confidence intervals. Without installing wedgex, use `python -m wedgex` instead of `wedgex`.
+After calibration, `wedgex misfit-map` calculates the model error for a grid of total convergence rates and shares of transport along the basal detachment, with the other velocities fixed at the best calibration. It shows how well these two parameters are constrained by the data: it prints the range of both parameters for which the model error is within 5, 10 and 25 percent of the lowest model error, and saves a figure of the model error in `fig/`, with the convergence of the overriding plate (the total convergence rate times one minus the share of underthrusting) on the vertical axis. These ranges are the values that fit the data almost as well as the best fit, not formal confidence intervals. Without installing wedgex, use `python -m wedgex` instead of `wedgex`.
 
 
 ### or by running a minimal example:
@@ -74,23 +74,86 @@ This example is also included as a python script: [minimal_example.py](minimal_e
 
 ## Installation
 
-* Download the zip file or [clone](https://docs.github.com/en/github/creating-cloning-and-archiving-repositories/cloning-a-repository) the repository.
-* Unzip the file, navigate to the directory and run the minimal example or one of the [Jupyter](https://jupyter.org/) notebooks.
+### 1. Download wedgex
 
-Run the scripts and notebooks from the main wedgex directory, which contains the data. The Python modules are in the package [wedgex](wedgex), which can be installed with pip as described below or imported directly from the main wedgex directory.
-
-### Quick installation, without the numerical heat flow model
-
-Navigate to the wedgex directory in a terminal and install wedgex and the required modules with pip, preferably in a new [virtual environment](https://docs.python.org/3/library/venv.html):
+Download the [zip file](https://github.com/ElcoLuijendijk/wedgex/archive/refs/heads/master.zip) and unzip it, or [clone](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) the repository:
 
 ````bash
+git clone https://github.com/ElcoLuijendijk/wedgex.git
+cd wedgex
+````
+
+Always run the notebooks, scripts and the `wedgex` command from this main wedgex directory, because it contains the data.
+
+### 2. Install the Python modules
+
+Choose one of the three options below. The only difference is the thermal model that is used to calculate thermochronometer ages:
+
+| Option | Thermal model | Use it for |
+|---|---|---|
+| A. pip, basic | one-dimensional model (`'1d_advection'`) | exploring the model, the minimal example, the web page and the tests |
+| B. pip, with the numerical model | numerical heat flow model (`'numerical'`) | the full model, if FiPy and Gmsh install without problems with pip on your computer |
+| C. conda environment (recommended for the full model) | numerical heat flow model (`'numerical'`) | the full model and reproducing the published results |
+
+The published results were calculated with the numerical heat flow model. The one-dimensional model ignores the horizontal transport of heat, and the modelled ages can differ considerably, in particular in central Nepal.
+
+**Option A: pip, without the numerical heat flow model.** Create and activate a new [virtual environment](https://docs.python.org/3/library/venv.html) (recommended), and install wedgex with pip:
+
+````bash
+python -m venv .venv
+source .venv/bin/activate        # on Windows: .venv\Scripts\activate
 pip install -e ".[notebook]"
+````
+
+**Option B: pip, with the numerical heat flow model.** As option A, but also install FiPy and Gmsh:
+
+````bash
+pip install -e ".[notebook,numerical]"
+````
+
+**Option C: conda environment with the numerical heat flow model.** Install [conda](https://conda-forge.org/download/) and create the environment from the file [fipy_environment/wedgex-environment.yml](fipy_environment/wedgex-environment.yml). This environment contains all modules, including FiPy, Gmsh and pyproj. Then install the `wedgex` command in this environment:
+
+````bash
+conda env create -f fipy_environment/wedgex-environment.yml
+conda activate fipy-wedgex
+pip install -e . --no-deps
+````
+
+Optional extras for options A and B: add `projection` for `wedgex project-data` and `test` for the tests, for instance `pip install -e ".[notebook,projection,test]"`.
+
+### 3. Run wedgex
+
+Activate the environment that you installed wedgex in, go to the main wedgex directory and start the notebook:
+
+````bash
 jupyter notebook wedgex.ipynb
 ````
 
-The notebook then uses a one-dimensional thermal model (`thermal_history_model = '1d_advection'`) instead of the numerical heat flow model, because FiPy and Gmsh are not installed. This is fine for exploring the model, but the modelled ages can differ considerably from those of the numerical model, which was used for the published results. For the full installation including the numerical model, use `pip install -e ".[notebook,numerical]"`, which installs FiPy and Gmsh with pip, or the conda environment described below.
+The notebook checks whether FiPy and Gmsh are available and otherwise switches to the one-dimensional thermal model, with a message. You can also select the thermal model yourself in step 3 of the notebook with `thermal_history_model`: `'numerical'`, `'1d_advection'` or `'fixed_gradient'` (a constant geothermal gradient).
 
-### Your own data
+Without any installation, the notebooks and scripts also work from the main wedgex directory if the required modules are available, because the package [wedgex](wedgex) is then imported directly. In that case use `python -m wedgex` instead of the `wedgex` command. The minimal example only needs numpy and matplotlib.
+
+### Troubleshooting the numerical heat flow model
+
+* FiPy runs Gmsh as a separate program and uses the first `gmsh` that it finds on your system path. Always activate the environment before starting Jupyter, otherwise FiPy may use an older Gmsh version that is installed elsewhere on your computer. Check which version is used with `gmsh --version` in the activated environment.
+* On macOS the operating system may block Gmsh the first time it runs, because it is not signed by a registered Apple developer. FiPy then reports the misleading error `Gmsh version must be >= 2.0`. To solve this, open System Settings, go to Privacy & Security, click Allow Anyway next to the message about gmsh, and run `gmsh --version` once in a terminal.
+
+### Required Python modules
+
+For reference, these are the modules that the installation options above install:
+
+* The minimal example only requires [numpy](https://numpy.org/) and [matplotlib](https://matplotlib.org/).
+* The model and the notebooks also require [pandas](https://pandas.pydata.org/), [scipy](https://www.scipy.org/), [scikit-learn](https://scikit-learn.org), [astropy](https://www.astropy.org/), [Jupyter](https://jupyter.org/) and [ipywidgets](https://ipywidgets.readthedocs.io). The colormaps of the figures come from [cmcrameri](https://pypi.org/project/cmcrameri/); without it the notebooks use matplotlib colormaps, which changes the appearance of the figures.
+* The numerical heat flow model ([wedgex/heat_flow_model.py](wedgex/heat_flow_model.py)) requires [FiPy](https://www.ctcms.nist.gov/fipy/) and the mesh generator [Gmsh](https://gmsh.info/).
+* The command `wedgex project-data` requires [pyproj](https://pyproj4.github.io/pyproj/), and the tests require [pytest](https://pytest.org).
+* The notebooks in the [utilities](utilities) directory, which are used to extract the thermochronology data along the cross-section and to create a location map, also need [geopandas](https://geopandas.org), [shapely](https://shapely.readthedocs.io), [pyproj](https://pyproj4.github.io/pyproj/) and [cartopy](https://scitools.org.uk/cartopy/). These are not included in any of the installation options above.
+
+### Notes for developers
+
+* The file [binder/environment.yml](binder/environment.yml) is a copy of [fipy_environment/wedgex-environment.yml](fipy_environment/wedgex-environment.yml), which is used by Binder. Keep the dependencies in both files the same.
+* The file [fipy_environment/scipy-environment.yml](fipy_environment/scipy-environment.yml) contains only the dependencies of FiPy itself, without FiPy and the other modules used by wedgex.
+
+## Your own data
 
 To model your own cross-section, you need a csv file with the thermochronology data and a settings file for the cross-section. Run the following commands from the main wedgex directory.
 
@@ -114,37 +177,6 @@ To model your own cross-section, you need a csv file with the thermochronology d
 
 The thermochronology data of a cross-section are stored in a csv file, with one row per age. The file [data/thermochron_data_template.csv](data/thermochron_data_template.csv) shows the required columns. The data are checked when the notebook reads them: missing columns or invalid values stop the notebook with a message that says which lines to correct, and samples outside the wedge or unknown thermochronometers give a warning. Step 1 of the notebook explains how to add a new cross-section.
 
-
-## Required Python modules
-
-The minimal example only requires [numpy](https://numpy.org/) and [matplotlib](https://matplotlib.org/).
-
-The notebooks also require [ipywidgets](https://ipywidgets.readthedocs.io), [pandas](https://pandas.pydata.org/), [scipy](https://www.scipy.org/), [scikit-learn](https://scikit-learn.org), [astropy](https://www.astropy.org/), and [Jupyter](https://jupyter.org/) to run the notebooks. The colormap package [cmcrameri](https://pypi.org/project/cmcrameri/) is used for the colormaps of the figures. When this is not availablethe notebooks use matplotlib colormaps instead. The command `wedgex project-data` requires [pyproj](https://pyproj4.github.io/pyproj/). The notebooks in the [utilities](utilities) directory, which are used to extract the thermochronology data along the cross-section and to create a location map, also need [geopandas](https://geopandas.org), [shapely](https://shapely.readthedocs.io), [pyproj](https://pyproj4.github.io/pyproj/) and [cartopy](https://scitools.org.uk/cartopy/). These are not included in the conda environment file below.
-
-The numerical heat flow model ([wedgex/heat_flow_model.py](wedgex/heat_flow_model.py)), which is used to calculate the temperature field of the wedge in the main notebook, requires [FiPy](https://www.ctcms.nist.gov/fipy/) and the mesh generator [Gmsh](https://gmsh.info/). The heat flow model is optional: without FiPy and Gmsh the main notebook automatically uses a one-dimensional thermal model (`thermal_history_model = '1d_advection'`). A fixed geothermal gradient (`'fixed_gradient'`) is also available.
-
-
-## Installing the heat flow model
-
-The easiest way to install all modules that are required to run the heat flow model to calculate the temperature in the orogenic wedge is to create a new [conda](https://conda-forge.org/download/) environment using the environment file [fipy_environment/wedgex-environment.yml](fipy_environment/wedgex-environment.yml). Navigate to the wedgex directory in a terminal and type:
-
-````bash
-conda env create -f fipy_environment/wedgex-environment.yml
-conda activate fipy-wedgex
-````
-
-Then start Jupyter in this environment and open the notebook [wedgex.ipynb](wedgex.ipynb):
-
-````bash
-jupyter notebook wedgex.ipynb
-````
-
-Note the following:
-
-* FiPy runs Gmsh as a separate program and uses the first `gmsh` that it finds on your system path. Always activate the environment before starting Jupyter, otherwise FiPy may use an older Gmsh version that is installed elsewhere on your computer. You can check which version is used by typing `gmsh --version` in the activated environment.
-* On macOS the operating system may block Gmsh the first time it runs, because it is not signed by a registered Apple developer. FiPy then reports the misleading error `Gmsh version must be >= 2.0`. To solve this, open System Settings, go to Privacy & Security, click Allow Anyway next to the message about gmsh, and run `gmsh --version` once in a terminal.
-* The file [binder/environment.yml](binder/environment.yml) is a copy of this environment file, which is used by Binder. Keep the dependencies in both files the same.
-* The file [fipy_environment/scipy-environment.yml](fipy_environment/scipy-environment.yml) contains only the dependencies of FiPy itself, without FiPy and the other modules used by wedgex.
 
 ## Testing
 
