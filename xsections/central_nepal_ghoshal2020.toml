@@ -1,6 +1,7 @@
 # Settings of the central Nepal cross-section with the data set of Ghoshal et al.
 # (2020), see kuru_chu.toml for an explanation of each setting. The geometry is the
-# same as in central_nepal.toml, so that only the data differ.
+# same as for the earlier central Nepal data set (compilation of McQuarrie and Ehlers
+# 2017), which is no longer part of the repository.
 
 description = "Central Nepal Himalaya, data set of Ghoshal et al. (2020) within 50 km of the Budhi Gandaki and Trishuli sections, distance measured to the Main Frontal Thrust"
 

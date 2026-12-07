@@ -25,7 +25,7 @@ Open [web/index.html](web/index.html) in a browser, after downloading the reposi
 
 Run the jupyter notebook [wedgex.ipynb](wedgex.ipynb) to calculate particle trajectories, exhumation rates and and thermochronometer ages. You can also calibrate parameter values to find the best match to thermochronometer data.
 
-This notebook is organised in three steps. In step 1 you choose the cross-section to model, which sets the geometry of the wedge and the thermochronology data. In step 2 you choose the deformation parameters for the wedge. You can either use the values found by calibrating the model to the data with the separate calibration notebook [wedgex_calibrate.ipynb](wedgex_calibrate.ipynb) or specify your own values. Step 3 contains the other model settings, which normally do not need to be changed. Two cross-sections are included, `kuru_chu` (eastern Bhutan Himalaya, the default) and `central_nepal`. The settings of each cross-section are stored in a small text file in the directory [xsections](xsections),which contains the data for the Kuru Chu and central Nepal cross-sections. The section [Your own data](#your-own-data) below explains how to add a new cross-section.
+This notebook is organised in three steps. In step 1 you choose the cross-section to model, which sets the geometry of the wedge and the thermochronology data. In step 2 you choose the deformation parameters for the wedge. You can either use the values found by calibrating the model to the data with the separate calibration notebook [wedgex_calibrate.ipynb](wedgex_calibrate.ipynb) or specify your own values. Step 3 contains the other model settings, which normally do not need to be changed. Two cross-sections are included, `kuru_chu` (eastern Bhutan Himalaya, the default) and `central_nepal_ghoshal2020` (central Nepal, with the data set of Ghoshal et al. 2020). The settings of each cross-section are stored in a small text file in the directory [xsections](xsections),which contains the data for the Kuru Chu and central Nepal cross-sections. The section [Your own data](#your-own-data) below explains how to add a new cross-section.
 
 
 ### from the command line:
@@ -35,8 +35,8 @@ After installing wedgex (see [Installation](#installation)), the command `wedgex
 ````bash
 wedgex list
 wedgex check-data my_data.csv --wedge-length 150
-wedgex calibrate --xsection central_nepal --metric chisq --n-jobs 4
-wedgex misfit-map --xsection central_nepal --metric chisq
+wedgex calibrate --xsection kuru_chu --metric chisq --n-jobs 4
+wedgex misfit-map --xsection central_nepal_ghoshal2020 --metric RMSE
 ````
 
 `wedgex calibrate --help` shows all calibration options. Note that calibration can take many hours and needs about 1.3 GB of memory. The calibration starts from several starting points and prints a line each time one of them is finished. If the calibration is interrupted, run the same command again to start where the calibration left off. The results of the finished starting points are saved in `data/calibration_checkpoints`.
@@ -95,7 +95,7 @@ Choose one of the three options below. The only difference is the thermal model 
 | B. pip, with the numerical model | numerical heat flow model (`'numerical'`) | the full model, if FiPy and Gmsh install without problems with pip on your computer |
 | C. conda environment (recommended for the full model) | numerical heat flow model (`'numerical'`) | the full model and reproducing the published results |
 
-The published results were calculated with the numerical heat flow model. The one-dimensional model ignores the horizontal transport of heat, and the modelled ages can differ considerably, in particular in central Nepal.
+The published results were calculated with the numerical heat flow model. The one-dimensional model ignores the horizontal transport of heat, and the modelled ages can differ considerably.
 
 **Option A: pip, without the numerical heat flow model.** Create and activate a new [virtual environment](https://docs.python.org/3/library/venv.html) (recommended), and install wedgex with pip:
 

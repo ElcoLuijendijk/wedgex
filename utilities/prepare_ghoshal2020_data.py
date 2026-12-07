@@ -23,34 +23,74 @@ Steps:
    detrital ages from river sediment, Wobus et al. 2003 and 2006) are not used,
    because the analytical solution models bedrock samples.
 3. Calculate the shortest distance of each sample to the trace of the Main Frontal
-   Thrust in data/mft_central_nepal.geojson, as for the central Nepal data set
-   (utilities/prepare_central_nepal_data.py), and write the result to
-   data/thermochron_data_ghoshal2020_projected.csv.
+   Thrust in data/mft_central_nepal.geojson and write the result to
+   data/thermochron_data_ghoshal2020_projected.csv. With the option --download-mft,
+   the trace is first extracted again from the GEM Global Active Faults Database: two
+   reverse fault segments of the HimaTibetMap compilation are joined into one trace.
 
 Run from the main wedgex directory:
 
     python utilities/prepare_ghoshal2020_data.py
     python utilities/prepare_ghoshal2020_data.py --from-spreadsheet --si-dir <dir>
+    python utilities/prepare_ghoshal2020_data.py --download-mft
 
-Requires pandas and pyproj, and openpyxl for the option --from-spreadsheet.
+Requires pandas and pyproj, and openpyxl for the option --from-spreadsheet. The
+distances are calculated with wedgex/projection.py, which is also used by the command
+wedgex project-data.
 """
 
 import argparse
+import json
 import os
 import sys
+import tempfile
+import urllib.request
 
 import pandas as pd
 
-# the scripts are run from the main wedgex directory, which contains the wedgex package
+# the script is run from the main wedgex directory, which contains the wedgex package
 sys.path.insert(0, os.getcwd())
-sys.path.insert(0, os.path.join(os.getcwd(), "utilities"))
-import prepare_central_nepal_data as central_nepal
+from wedgex import projection
 
 table_s1 = "tect21388-sup-0003-2020tc006399-ts01.xlsx"
 table_s3 = "tect21388-sup-0005-2020tc006399-ts03.xlsx"
 default_si_dir = "manuscript/literature/Ghoshal2020"
 compilation_file = "data/source/thermochron_compilation_ghoshal2020.csv"
 mft_file = "data/mft_central_nepal.geojson"
+
+gem_url = (
+    "https://raw.githubusercontent.com/GEMScienceTools/gem-global-active-faults/"
+    "master/geojson/gem_active_faults_harmonized.geojson"
+)
+
+# UTM zone 45N covers central Nepal
+utm_projection = "EPSG:32645"
+
+# longitude where the western fault segment is replaced by the eastern segment, which
+# overlap between 84.56 and 84.71 E
+segment_boundary_longitude = 84.56
+
+output_columns = [
+    "figure",
+    "cross-section_name",
+    "id",
+    "sample",
+    "unit",
+    "lithology",
+    "longitude",
+    "latitude",
+    "elevation",
+    "age",
+    "pooled_age",
+    "mean_age",
+    "age_error_1s",
+    "age_error_pooled_1s",
+    "age_error_mean_1s",
+    "age_error_2s_plus",
+    "age_error_2s_minus",
+    "system",
+    "reference",
+]
 
 source_reference = "Ghoshal et al. (2020), Tectonics 39, Table S1"
 
@@ -219,10 +259,102 @@ def read_compilation(fn: str) -> pd.DataFrame:
             "reference": c["reference"],
         }
     )
-    for column in central_nepal.output_columns:
+    for column in output_columns:
         if column not in d.columns:
             d[column] = None
-    return d[central_nepal.output_columns]
+    return d[output_columns]
+
+
+def download_mft_trace() -> list:
+    """Extract the trace of the Main Frontal Thrust in central Nepal.
+
+    Downloads the GEM Global Active Faults Database and joins the two reverse fault
+    segments of the HimaTibetMap compilation that cover the data.
+
+    Returns:
+        List of longitude, latitude pairs of the trace.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        fn = os.path.join(tmp, "gem_active_faults.geojson")
+        urllib.request.urlretrieve(gem_url, fn)
+        with open(fn) as f:
+            faults = json.load(f)
+
+    segments = []
+    for feature in faults["features"]:
+        geometry, properties = feature["geometry"], feature["properties"]
+        if geometry is None or geometry["type"] != "LineString":
+            continue
+        if properties.get("slip_type") != "Reverse":
+            continue
+        if properties.get("catalog_name") != "HimaTibetMap":
+            continue
+        lons = [c[0] for c in geometry["coordinates"]]
+        lats = [c[1] for c in geometry["coordinates"]]
+        if (
+            max(lons) > 83.5
+            and min(lons) < 86.5
+            and min(lats) > 26.0
+            and max(lats) < 28.5
+        ):
+            segments.append(geometry["coordinates"])
+
+    # the western segment ends at 84.71 E and the eastern segment starts at 84.56 E;
+    # the trace uses the western segment west of 84.56 E and the full eastern segment
+    west = next(s for s in segments if min(c[0] for c in s) < 82.0)
+    east = next(
+        s
+        for s in segments
+        if min(c[0] for c in s) > 84.5 and max(c[0] for c in s) > 86.0
+    )
+    return [c for c in west if c[0] < segment_boundary_longitude] + east
+
+
+def write_mft_trace(trace: list, fn: str) -> None:
+    """Write the trace of the Main Frontal Thrust to a geojson file.
+
+    Args:
+        trace: List of longitude, latitude pairs.
+        fn: Output file.
+    """
+    source = (
+        "GEM Global Active Faults Database "
+        "(https://github.com/GEMScienceTools/gem-global-active-faults), "
+        "HimaTibetMap compilation, two reverse fault segments between 82 and 86.2 E "
+        "joined into one trace"
+    )
+    gj = {
+        "type": "FeatureCollection",
+        "features": [
+            {
+                "type": "Feature",
+                "properties": {
+                    "name": "Main Frontal Thrust, central Nepal",
+                    "source": source,
+                    "license": "CC BY-SA 4.0, check the license of the GEM database "
+                    "before publication",
+                },
+                "geometry": {"type": "LineString", "coordinates": trace},
+            }
+        ],
+    }
+    with open(fn, "w") as f:
+        json.dump(gj, f, indent=1)
+
+
+def project_samples(d: pd.DataFrame, fn: str) -> pd.DataFrame:
+    """Add the shortest distance of each sample to the Main Frontal Thrust.
+
+    Args:
+        d: Table with the columns longitude and latitude.
+        fn: Geojson file with the trace of the Main Frontal Thrust.
+
+    Returns:
+        Table with the distance (m) in the column projected_distance_along_xsection.
+    """
+    mft = projection.read_line(fn)
+    d = projection.project_samples(d, mft, mode="front", crs=utm_projection)
+    return d.drop(columns="distance_to_line")
 
 
 def main() -> None:
@@ -233,6 +365,7 @@ def main() -> None:
     parser.add_argument("--from-spreadsheet", action="store_true")
     parser.add_argument("--si-dir", default=default_si_dir)
     parser.add_argument("--output-dir", default="data")
+    parser.add_argument("--download-mft", action="store_true")
     arguments = parser.parse_args()
 
     data_file = os.path.join(arguments.output_dir, "thermochron_data_ghoshal2020.csv")
@@ -253,8 +386,14 @@ def main() -> None:
     d.to_csv(data_file, index=False)
     print(f"written {len(d)} ages to {data_file}")
 
+    if arguments.download_mft:
+        print("step 2a: downloading the GEM Global Active Faults Database")
+        trace = download_mft_trace()
+        write_mft_trace(trace, mft_file)
+        print(f"written trace of the Main Frontal Thrust with {len(trace)} points")
+
     print("step 2: calculating the distance of the samples to the Main Frontal Thrust")
-    d = central_nepal.project_samples(pd.read_csv(data_file), mft_file)
+    d = project_samples(pd.read_csv(data_file), mft_file)
     d.to_csv(projected_file, index=False)
     print("distance to the Main Frontal Thrust (km) per thermochronometer:")
     summary = d.groupby("system")["projected_distance_along_xsection"].describe()

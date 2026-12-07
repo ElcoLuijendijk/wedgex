@@ -3,11 +3,11 @@
 Examples, run from the main wedgex directory:
 
     wedgex list
-    wedgex check-data --xsection central_nepal
+    wedgex check-data --xsection central_nepal_ghoshal2020
     wedgex check-data my_data.csv --wedge-length 150
     wedgex project-data samples.csv frontal_thrust.geojson --mode front
-    wedgex calibrate --xsection central_nepal --metric chisq --n-jobs 4
-    wedgex misfit-map --xsection central_nepal --metric chisq
+    wedgex calibrate --xsection kuru_chu --metric chisq --n-jobs 4
+    wedgex misfit-map --xsection central_nepal_ghoshal2020 --metric RMSE
 
 Without installing wedgex, use python -m wedgex instead of wedgex.
 """

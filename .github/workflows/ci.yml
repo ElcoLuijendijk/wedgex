@@ -32,9 +32,9 @@ jobs:
         run: |
           wedgex list
           wedgex check-data --xsection kuru_chu
-          wedgex check-data --xsection central_nepal
+          wedgex check-data --xsection central_nepal_ghoshal2020
           wedgex check-data data/thermochron_data_template.csv --wedge-length 200
-          wedgex project-data data/thermochron_data_central_nepal.csv data/mft_central_nepal.geojson --output projected.csv
+          wedgex project-data data/thermochron_data_ghoshal2020.csv data/mft_central_nepal.geojson --output projected.csv
 
       - name: Run the main notebook, which falls back to the 1D thermal model
         run: jupyter nbconvert --to notebook --execute wedgex.ipynb --output executed.ipynb --ExecutePreprocessor.timeout=1800

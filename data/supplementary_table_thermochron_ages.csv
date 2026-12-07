@@ -1,0 +1,147 @@
+cross_section,sample,thermochronometer,longitude,latitude,elevation_m,distance_to_wedge_tip_km,measured_age_Ma,measured_age_error_1s_Ma,modelled_age_Ma,measured_minus_modelled_age_Myr,reference,note
+Kuru Chu,BU07-29,AFT,91.23983,26.87803,465.0,10.82,3.01,0.6,5.31,-2.3,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BU07-27,AFT,91.23072,26.90567,975.0,13.88,3.96,0.69,5.2,-1.24,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BH342,AFT,91.29907,27.26742,2219.0,53.97,4.0,0.5,3.87,0.13,Coutand et al. (2014),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BH380,AFT,91.23065,27.26965,2150.0,54.21,8.4,1.4,3.85,4.55,Coutand et al. (2014),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BU07-12,AFT,91.20289,27.27808,995.0,55.14,3.44,1.0,3.84,-0.4,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BH339,AFT,91.32806,27.3046,2026.0,58.09,3.6,0.4,3.72,-0.12,Coutand et al. (2014),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BH100/2,AFT,91.15389,27.30881,1720.0,58.55,5.9,1.2,3.71,2.19,Grujic et al. (2006),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BH102,AFT,91.05517,27.329,2795.0,60.8,6.5,0.6,3.63,2.87,Grujic et al. (2006),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BH101,AFT,91.10072,27.34133,2380.0,62.16,6.1,0.6,3.59,2.51,Grujic et al. (2006),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BU07-11,AFT,91.19339,27.39969,840.0,68.62,4.52,0.73,3.41,1.11,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BH38,AFT,91.14425,27.54036,2135.0,84.21,5.2,0.4,3.02,2.18,Coutand et al. (2014),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BH378,AFT,91.20487,27.66549,1180.0,98.07,2.7,0.2,2.71,-0.01,Coutand et al. (2014),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BH351,AFT,91.30357,27.97318,3870.0,125.96,3.0,1.2,2.33,0.67,Coutand et al. (2014),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BH352,AFT,91.29016,27.97416,3880.0,125.96,4.1,0.3,2.33,1.77,Coutand et al. (2014),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BH355,AFT,91.2987,27.99005,4275.0,125.96,3.8,0.3,2.33,1.47,Coutand et al. (2014),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BH357,AFT,91.29827,27.98563,4085.0,125.96,4.0,0.2,2.33,1.67,Coutand et al. (2014),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BH362,AFT,91.29901,27.9975,4300.0,125.96,4.2,0.4,2.33,1.87,Coutand et al. (2014),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BU07-22,MAr,91.20628,27.00844,260.0,25.27,14.78,0.17,19.5,-4.72,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BU07-12,MAr,91.20289,27.27808,995.0,55.14,12.11,0.23,14.93,-2.82,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BU07-11,MAr,91.19339,27.39969,840.0,68.62,11.78,0.205,13.48,-1.7,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BU07-9,MAr,91.18111,27.40256,930.0,68.94,12.95,0.235,13.44,-0.49,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,NBH-11,MAr,91.18354,27.50625,1365.0,80.43,9.18,0.085,12.39,-3.21,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BU07-6,MAr,91.21519,27.59367,1170.0,90.11,8.4,0.385,11.55,-3.15,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BU07-29,ZHe,91.23983,26.87803,465.0,10.82,7.5,1.2,9.1,-1.6,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BU07-27,ZHe,91.23072,26.90567,975.0,13.88,8.86,1.12,8.88,-0.02,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BU07-26,ZHe,91.22817,26.90828,975.0,14.17,9.86,0.87,8.83,1.03,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BU07-24,ZHe,91.19019,26.95358,505.0,19.19,8.52,1.2,8.47,0.05,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BU07-22,ZHe,91.20628,27.00844,260.0,25.27,9.82,0.285,7.99,1.83,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BU07-21,ZHe,91.22197,27.07247,950.0,32.36,8.62,0.72,7.51,1.11,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BU07-18,ZHe,91.25686,27.10706,1580.0,36.2,9.68,0.215,7.32,2.36,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BU07-14,ZHe,91.24,27.16608,600.0,42.74,9.62,0.43,6.87,2.75,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BU07-13,ZHe,91.23342,27.18844,645.0,45.21,9.97,1.81,6.7,3.27,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BH-342,ZHe,91.29907,27.26742,2210.0,53.97,8.55,0.435,6.2,2.35,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BU07-12,ZHe,91.20289,27.27808,995.0,55.14,8.6,0.2,6.13,2.47,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BH-102,ZHe,91.05517,27.329,2795.0,60.8,8.18,0.07,5.92,2.26,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BH-101,ZHe,91.10072,27.34133,2380.0,62.16,8.37,0.26,5.79,2.58,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BU07-11,ZHe,91.19339,27.39969,840.0,68.62,7.16,0.075,5.46,1.7,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BU07-9,ZHe,91.18111,27.40256,930.0,68.94,6.7,0.065,5.44,1.26,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,NBH-11,ZHe,91.18354,27.50625,1365.0,80.43,6.48,0.45,4.89,1.59,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BH-38,ZHe,91.14425,27.54036,2145.0,84.21,5.49,0.06,4.69,0.8,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BU07-6,ZHe,91.21519,27.59367,1170.0,90.11,5.62,0.165,4.55,1.07,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BH-378,ZHe,91.20487,27.66549,1195.0,98.07,4.05,0.58,4.28,-0.23,Long et al. (2012),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BT0964,ZHe,91.13753,27.74289,1882.0,106.65,4.23,0.135,4.04,0.19,Adams et al. (2013),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BT0963,ZHe,91.13331,27.74961,2309.0,107.4,4.41,0.27,4.03,0.38,Adams et al. (2013),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BT0962,ZHe,91.13331,27.76839,2360.0,109.48,4.793,0.042,3.98,0.82,Adams et al. (2013),age and error from the compilation of McQuarrie and Ehlers (2015)
+Kuru Chu,BH357,ZHe,91.29827,27.98563,4085.0,125.96,7.42,0.55,3.58,3.84,Coutand et al. (2014),age and error from the compilation of McQuarrie and Ehlers (2015)
+central Nepal,KN272,AFT,85.266,27.496,,28.91,4.9,0.6,5.09,-0.19,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,NP05.24,AFT,85.04833,27.55122,,30.47,5.9,0.7,4.89,1.01,"Robert et al., listed as 2009 in Table S1, compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,NP05.23,AFT,85.07306,27.57536,,33.15,8.6,0.5,4.68,3.92,"Robert et al., listed as 2009 in Table S1, compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,NP05.22,AFT,85.08439,27.591,,34.88,7.2,0.4,4.61,2.59,"Robert et al., listed as 2009 in Table S1, compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,NP05.21,AFT,85.08861,27.60533,,36.47,6.5,0.6,4.43,2.07,"Robert et al., listed as 2009 in Table S1, compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,NP05.20,AFT,85.08056,27.62197,,38.32,4.7,0.8,4.27,0.43,"Robert et al., listed as 2009 in Table S1, compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,NP05.18,AFT,85.09917,27.66283,,42.84,1.9,0.3,3.98,-2.08,"Robert et al., listed as 2009 in Table S1, compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,NP05.17,AFT,85.12722,27.73558,,50.98,2.1,1.0,3.5,-1.4,"Robert et al., listed as 2009 in Table S1, compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,KN299,AFT,84.999,27.781,,51.89,5.0,1.3,3.44,1.56,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,KN109,AFT,85.313,27.801,,61.87,4.4,0.4,2.89,1.51,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,KN100,AFT,85.353,27.846,,67.94,6.1,1.4,2.6,3.5,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,NP05.06,AFT,85.14722,27.92003,,71.5,3.1,0.4,2.45,0.65,"Robert et al., listed as 2009 in Table S1, compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,NP05.07,AFT,85.15472,27.92933,,72.59,3.4,0.5,2.39,1.01,"Robert et al., listed as 2009 in Table S1, compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,NP05.08,AFT,85.18431,27.97489,,77.88,1.7,0.2,2.21,-0.51,"Robert et al., listed as 2009 in Table S1, compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,KN237,AFT,85.294,27.965,,78.72,2.8,1.2,2.18,0.62,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,NP05.15,AFT,85.20278,27.99264,,80.05,2.9,0.3,2.15,0.75,"Robert et al., listed as 2009 in Table S1, compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,T6,AFT,85.20889,28.01314,,82.38,1.4,0.3,2.05,-0.65,"Robert et al., listed as 2009 in Table S1, compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,T7,AFT,85.22361,28.06597,,88.38,1.4,0.2,1.87,-0.47,"Robert et al., listed as 2009 in Table S1, compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,T10,AFT,85.32639,28.10311,,94.34,1.6,0.3,1.7,-0.1,"Robert et al., listed as 2009 in Table S1, compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,T9,AFT,85.31389,28.10964,,94.76,1.4,0.3,1.69,-0.29,"Robert et al., listed as 2009 in Table S1, compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,T11,AFT,85.33139,28.10733,,94.91,1.4,0.4,1.68,-0.28,"Robert et al., listed as 2009 in Table S1, compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,NP05.14,AFT,85.31639,28.14003,,98.09,0.4,0.1,1.6,-1.2,"Robert et al., listed as 2009 in Table S1, compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,,MAr,85.0658,27.4997,1010.0,24.77,21.0,0.2,22.25,-1.25,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,85.0863,27.5219,781.0,27.23,18.5,0.2,21.4,-2.9,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,85.1047,27.5351,907.0,28.69,17.6,0.2,20.89,-3.29,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,85.05778,27.54444,1226.0,29.72,19.6,0.2,20.55,-0.95,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,85.2512,27.5194,1074.0,30.71,22.0,0.2,20.24,1.76,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,84.9259,27.6042,657.0,31.15,19.9,0.2,20.1,-0.2,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,85.0856,27.5574,1930.0,31.16,17.9,0.2,20.09,-2.19,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,85.2776,27.5224,2156.0,32.05,22.0,0.2,19.83,2.17,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,84.9439,27.6094,948.0,32.46,19.9,0.2,19.69,0.21,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,84.862,27.6488,1035.0,32.97,17.9,0.2,19.54,-1.64,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,85.2512,27.5423,1688.0,33.04,19.2,0.2,19.52,-0.32,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,84.945,27.6235,1279.0,33.91,19.5,0.2,19.27,0.23,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,85.1327,27.5827,2224.0,34.13,16.8,0.2,19.21,-2.41,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,84.8719,27.665,1507.0,34.99,17.9,0.2,18.97,-1.07,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,84.9471,27.6379,1003.0,35.43,19.2,0.2,18.84,0.36,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,85.1398,27.6052,1790.0,36.68,16.6,0.2,18.45,-1.85,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,85.0705,27.6091,2097.0,36.89,18.1,0.2,18.38,-0.28,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,85.1704,27.6034,1944.0,36.94,16.5,0.2,18.37,-1.87,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,84.9886,27.6471,1379.0,38.18,19.5,0.2,17.99,1.51,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,85.1362,27.6252,1693.0,38.85,16.5,0.2,17.8,-1.3,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,84.9253,27.6829,1958.0,38.91,16.7,0.2,17.78,-1.08,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,85.0565,27.6384,1853.0,40.14,18.0,0.2,17.45,0.55,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,84.9914,27.6674,1708.0,40.31,18.0,0.2,17.54,0.46,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,84.865,27.7243,1792.0,41.03,18.5,0.2,17.34,1.16,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,84.9161,27.7179,1437.0,42.05,19.2,0.2,17.06,2.14,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,85.10194,27.65972,1991.0,42.5,20.5,0.2,16.93,3.57,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,84.9151,27.7356,1443.0,43.83,18.0,0.2,16.56,1.44,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,84.8736,27.7521,986.0,44.22,18.1,0.2,16.46,1.64,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,85.0487,27.6899,1357.0,45.09,16.1,0.2,16.24,-0.14,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,84.8757,27.7599,748.0,45.11,18.2,0.2,16.23,1.97,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,84.8406,27.7719,525.0,45.58,19.4,0.2,16.11,3.29,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,84.8842,27.7739,777.0,46.84,18.5,0.2,15.82,2.68,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,84.9193,27.7644,804.0,46.95,16.9,0.2,15.79,1.11,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,85.0202,27.7223,1274.0,47.03,15.2,0.2,15.77,-0.57,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,85.0327,27.7806,642.0,53.35,15.1,0.2,14.32,0.78,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,85.00033,27.79967,441.0,53.8,15.1,0.2,14.21,0.89,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,85.0188,27.8044,688.0,55.08,15.5,0.2,13.91,1.59,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,85.2306,27.7864,1312.0,58.01,13.5,0.2,13.31,0.19,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,85.2399,27.8102,1864.0,60.79,12.0,0.2,12.72,-0.72,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,85.1525,27.83917,874.0,62.61,13.6,0.2,12.39,1.21,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1","no error in Table S1, error set to 0.2 Ma"
+central Nepal,,MAr,85.2515,27.8897,573.0,69.63,17.0,0.05,11.14,5.86,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,,MAr,84.7989,28.0791,992.0,78.75,7.0,0.05,9.76,-2.76,"Copeland et al. (1991), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,,MAr,85.303,27.9777,1848.0,80.3,11.6,0.05,9.54,2.06,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,CN16-036,MAr,84.83924,28.11037,587.0,82.67,5.3,0.095,9.23,-3.93,"Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,,MAr,85.3374,28.1099,3189.0,95.33,9.9,0.05,7.81,2.09,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,,MAr,84.8482,28.233,1891.0,96.27,3.1,0.05,7.73,-4.63,"Copeland et al. (1991), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,CN16-016,MAr,85.32276,28.14202,1781.0,98.45,12.0,1.5,7.5,4.5,"Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,,MAr,84.8838,28.2711,1882.0,100.89,3.8,0.05,7.32,-3.52,"Copeland et al. (1991), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,L118,MAr,85.32831,28.16474,1913.0,101.02,2.3,0.2,7.32,-5.02,"Macfarlane (1993), Tectonics, compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,GA-66,MAr,85.2,28.23,4713.0,105.27,4.76,0.05,6.98,-2.22,"Harrison et al., as listed in Table S1, compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,CN16-037,MAr,84.90406,28.31831,1208.0,106.35,4.37,0.035,6.9,-2.53,"Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,,MAr,84.8689,28.3579,2060.0,110.26,5.4,0.05,6.61,-1.21,"Copeland et al. (1991), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,CN16-007,MAr,85.36367,28.24641,1787.0,110.63,5.4,0.3,6.57,-1.17,"Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,,MAr,84.8716,28.3984,2811.0,114.74,9.4,0.05,6.28,3.12,"Copeland et al. (1991), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,CN16-103,ZHe,85.04448,27.49513,601.0,24.26,7.91,0.36,9.62,-1.71,"Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,CN16-092,ZHe,84.86703,27.5635,213.0,24.5,7.91,2.38,9.57,-1.66,"Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,CN16-084,ZHe,84.90636,27.56566,471.0,26.47,7.44,0.1,9.18,-1.74,"Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,CN16-102,ZHe,85.09667,27.5299,840.0,28.11,8.74,0.265,8.89,-0.15,"Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,PL3,ZHe,85.0925,27.5648,,31.98,8.42,0.18,8.24,0.18,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,PL5,ZHe,85.0856,27.5669,,32.21,9.08,0.425,8.2,0.88,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,PL4,ZHe,85.0878,27.5676,,32.29,8.95,0.16,8.19,0.76,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,PL6,ZHe,85.0774,27.5703,,32.59,9.2,0.26,8.15,1.05,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,PL7,ZHe,85.084,27.5901,,34.78,9.46,0.38,7.9,1.56,"Herman et al. (2010), compiled in Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,CN16-032,ZHe,84.84991,27.85012,437.0,54.27,5.61,0.245,5.41,0.2,"Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,CN16-033,ZHe,84.87545,27.88244,576.0,58.28,5.67,0.325,5.03,0.64,"Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,CN16-004,ZHe,85.15397,27.8535,1612.0,64.2,5.61,0.055,4.53,1.08,"Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,CN16-034,ZHe,84.8601,27.9491,1197.0,65.25,4.76,0.645,4.44,0.32,"Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,CN16-020,ZHe,85.14891,27.92009,589.0,71.52,3.91,0.11,3.97,-0.06,"Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,CN16-069,ZHe,84.76636,28.03586,353.0,73.61,3.03,1.15,3.83,-0.8,"Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,CN16-019,ZHe,85.20262,27.9927,1497.0,80.05,2.59,0.055,3.45,-0.86,"Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,CN16-036,ZHe,84.83924,28.11037,690.0,82.67,2.09,0.045,3.28,-1.19,"Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,CN16-018,ZHe,85.22443,28.06546,2030.0,88.33,1.71,0.075,2.98,-1.27,"Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,CN16-064,ZHe,84.88042,28.17197,1278.0,89.96,1.19,0.07,2.91,-1.72,"Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,CN16-017,ZHe,85.27541,28.08754,1984.0,91.58,1.39,0.042,2.84,-1.45,"Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,CN16-016,ZHe,85.32276,28.14202,1732.0,98.45,1.17,0.058,2.55,-1.38,"Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,CN16-048,ZHe,84.89064,28.26517,353.0,100.33,0.97,0.14,2.48,-1.51,"Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,CN16-037,ZHe,84.90406,28.31831,285.0,106.34,1.15,0.04,2.28,-1.13,"Ghoshal et al. (2020), Tectonics 39, Table S1",
+central Nepal,CN16-007,ZHe,85.36367,28.24641,1732.0,110.63,1.24,0.325,2.15,-0.91,"Ghoshal et al. (2020), Tectonics 39, Table S1",
