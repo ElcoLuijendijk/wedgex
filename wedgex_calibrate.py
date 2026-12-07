@@ -310,7 +310,7 @@ print('cross-section: %s, data file: %s, alpha = %0.3f, beta = %0.3f, L = %s' % 
 
 # ## Model experiments and sensitivity tests
 # 
-# Model experiments in which the share of transport along the basal detachment (deform_part) is fixed instead of calibrated: detachment_only (deform_part = 1, no internal deformation) and compression_only (deform_part = 0, no transport along the detachment). The experiment is selected with the environment variable WEDGEX_EXPERIMENT, the default is full, in which deform_part is calibrated. For a sensitivity test of the thermal model the heat production at the surface (W m-3) can be changed with the environment variable WEDGEX_HEAT_PRODUCTION. The total convergence rate can be fixed instead of calibrated with the environment variable WEDGEX_FIXED_CONVERGENCE (m/yr), for instance to test whether the thermochronometer ages are consistent with geodetic convergence rates. The experiment, the heat production and the fixed convergence rate are added to the name of the output files.
+# Model experiments in which the share of transport along the basal detachment (deform_part) is fixed instead of calibrated: detachment_only (deform_part = 1, no internal deformation) and compression_only (deform_part = 0, no transport along the detachment). The experiment is selected with the environment variable WEDGEX_EXPERIMENT, the default is full, in which deform_part is calibrated. For a sensitivity test of the thermal model the heat production at the surface (W m-3) can be changed with the environment variable WEDGEX_HEAT_PRODUCTION, and the e-folding depth of the heat production (m) with WEDGEX_E_FOLDING_DEPTH. The total convergence rate can be fixed instead of calibrated with the environment variable WEDGEX_FIXED_CONVERGENCE (m/yr), for instance to test whether the thermochronometer ages are consistent with geodetic convergence rates. The experiment, the heat production, the e-folding depth and the fixed convergence rate are added to the name of the output files.
 
 # In[ ]:
 
@@ -341,9 +341,12 @@ if 'convergence' in fixed_params:
 if 'WEDGEX_HEAT_PRODUCTION' in os.environ:
     H0 = float(os.environ['WEDGEX_HEAT_PRODUCTION']) * u.W / u.m**3
     model_run_name = '%s_H0_%0.2e' % (model_run_name, H0.value)
+if 'WEDGEX_E_FOLDING_DEPTH' in os.environ:
+    e_folding_depth = float(os.environ['WEDGEX_E_FOLDING_DEPTH'])
+    model_run_name = '%s_ef_%0.0fkm' % (model_run_name, e_folding_depth / 1e3)
 
 print('experiment: %s, fixed parameters: %s, calibrated parameters: %s' % (experiment, fixed_params, params_to_change))
-print('heat production at the surface: %s, run name: %s' % (H0, model_run_name))
+print('heat production at the surface: %s, e-folding depth: %0.0f m, run name: %s' % (H0, e_folding_depth, model_run_name))
 
 
 # ## Set up initial particle positions and timesteps

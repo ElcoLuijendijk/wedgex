@@ -178,6 +178,8 @@ def calibrate(args: argparse.Namespace) -> int:
         settings["WEDGEX_FIXED_CONVERGENCE"] = args.fixed_convergence / 1e3
     if args.heat_production is not None:
         settings["WEDGEX_HEAT_PRODUCTION"] = args.heat_production
+    if args.e_folding_depth is not None:
+        settings["WEDGEX_E_FOLDING_DEPTH"] = args.e_folding_depth * 1e3
     return run_script(CALIBRATION_SCRIPT, settings)
 
 
@@ -316,6 +318,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--heat-production",
         type=float,
         help="heat production at the surface (W/m3), for sensitivity tests",
+    )
+    parser_cal.add_argument(
+        "--e-folding-depth",
+        type=float,
+        help="e-folding depth of the heat production (km), for sensitivity tests",
     )
     parser_cal.set_defaults(function=calibrate)
 

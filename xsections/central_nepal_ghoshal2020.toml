@@ -1,0 +1,23 @@
+# Settings of the central Nepal cross-section with the data set of Ghoshal et al.
+# (2020), see kuru_chu.toml for an explanation of each setting. The geometry is the
+# same as in central_nepal.toml, so that only the data differ.
+
+description = "Central Nepal Himalaya, data set of Ghoshal et al. (2020) within 50 km of the Budhi Gandaki and Trishuli sections, distance measured to the Main Frontal Thrust"
+
+references = "Ghoshal et al. (2020, Table S1), basal dip of 10 degrees of Bollinger et al. (2006)"
+
+# ages of Table S1 of Ghoshal et al. (2020) and their distance to the Main Frontal
+# Thrust, calculated with utilities/prepare_ghoshal2020_data.py
+thermochron_data_file = "data/thermochron_data_ghoshal2020_projected.csv"
+
+wedge_length_km = 200.0
+
+# the surface slope approximates an elevation of 5 km at 150 km from the Main
+# Frontal Thrust
+alpha = 0.033
+
+# the basal slope follows the planar Main Himalayan Thrust with a dip of 10 degrees
+beta = -0.176
+
+# MAr ages above 30 Ma are not reset and are removed
+reset_age_limit_Ma = 30.0
