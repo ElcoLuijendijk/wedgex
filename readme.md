@@ -1,6 +1,6 @@
 # Wedgex
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.4571576.svg)](https://doi.org/10.5281/zenodo.4571576) [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/ElcoLuijendijk/wedgex/master?labpath=wedgex.ipynb)
+[![tests](https://github.com/ElcoLuijendijk/wedgex/actions/workflows/ci.yml/badge.svg?branch=master&event=push)](https://github.com/ElcoLuijendijk/wedgex/actions/workflows/ci.yml) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.4571576.svg)](https://doi.org/10.5281/zenodo.4571576) [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/ElcoLuijendijk/wedgex/master?labpath=wedgex.ipynb)
 
 ## Introduction
 
