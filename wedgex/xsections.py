@@ -380,10 +380,16 @@ def read_best_calibration(filename: str) -> pd.Series:
     Returns:
         Row of the result file with the lowest model error, with the columns
         convergence (m/yr), conv_part, deform_part, vxa and vya (m/yr) and
-        model_error.
+        model_error. Negative accretion velocities vxa and vya are set to zero,
+        because the calibration with limit_params=True runs the model with zero
+        accretion for negative values.
     """
     df = pd.read_csv(filename)
-    return df.loc[df["model_error"].idxmin()]
+    best = df.loc[df["model_error"].idxmin()].copy()
+    for name in ["vxa", "vya"]:
+        if name in best.index:
+            best[name] = max(best[name], 0.0)
+    return best
 
 
 def read_published_results(filename: str) -> tuple:

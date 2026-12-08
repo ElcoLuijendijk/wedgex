@@ -310,7 +310,7 @@ print('cross-section: %s, data file: %s, alpha = %0.3f, beta = %0.3f, L = %s' % 
 
 # ## Model experiments and sensitivity tests
 # 
-# Model experiments in which the share of transport along the basal detachment (deform_part) is fixed instead of calibrated: detachment_only (deform_part = 1, no internal deformation) and compression_only (deform_part = 0, no transport along the detachment). The experiment is selected with the environment variable WEDGEX_EXPERIMENT, the default is full, in which deform_part is calibrated. For a sensitivity test of the thermal model the heat production at the surface (W m-3) can be changed with the environment variable WEDGEX_HEAT_PRODUCTION, and the e-folding depth of the heat production (m) with WEDGEX_E_FOLDING_DEPTH. The total convergence rate can be fixed instead of calibrated with the environment variable WEDGEX_FIXED_CONVERGENCE (m/yr), for instance to test whether the thermochronometer ages are consistent with geodetic convergence rates. The experiment, the heat production, the e-folding depth and the fixed convergence rate are added to the name of the output files.
+# Model experiments in which the share of transport along the basal detachment (deform_part) is fixed instead of calibrated: detachment_only (deform_part = 1, no internal deformation) and compression_only (deform_part = 0, no transport along the detachment). The experiment is selected with the environment variable WEDGEX_EXPERIMENT, the default is full, in which deform_part is calibrated. For a sensitivity test of the thermal model the heat production at the surface (W m-3) can be changed with the environment variable WEDGEX_HEAT_PRODUCTION, and the e-folding depth of the heat production (m) with WEDGEX_E_FOLDING_DEPTH. The thermal model can be replaced with the environment variable WEDGEX_THERMAL_MODEL, for instance `WEDGEX_THERMAL_MODEL=1d_advection` for a one-dimensional geotherm with vertical advection in each column, to test the effect of the two-dimensional temperature field. The total convergence rate can be fixed instead of calibrated with the environment variable WEDGEX_FIXED_CONVERGENCE (m/yr), for instance to test whether the thermochronometer ages are consistent with geodetic convergence rates. The experiment, the heat production, the e-folding depth, the fixed convergence rate and a thermal model other than the numerical model are added to the name of the output files.
 
 # In[ ]:
 
@@ -345,8 +345,14 @@ if 'WEDGEX_E_FOLDING_DEPTH' in os.environ:
     e_folding_depth = float(os.environ['WEDGEX_E_FOLDING_DEPTH'])
     model_run_name = '%s_ef_%0.0fkm' % (model_run_name, e_folding_depth / 1e3)
 
+# optional thermal model for a sensitivity test, for instance '1d_advection' for a one-dimensional geotherm with vertical advection in each column instead of the two-dimensional numerical model
+if 'WEDGEX_THERMAL_MODEL' in os.environ:
+    thermal_history_model = os.environ['WEDGEX_THERMAL_MODEL']
+    if thermal_history_model != 'numerical':
+        model_run_name = '%s_%s' % (model_run_name, thermal_history_model)
+
 print('experiment: %s, fixed parameters: %s, calibrated parameters: %s' % (experiment, fixed_params, params_to_change))
-print('heat production at the surface: %s, e-folding depth: %0.0f m, run name: %s' % (H0, e_folding_depth, model_run_name))
+print('heat production at the surface: %s, e-folding depth: %0.0f m, thermal model: %s, run name: %s' % (H0, e_folding_depth, thermal_history_model, model_run_name))
 
 
 # ## Set up initial particle positions and timesteps
@@ -501,6 +507,12 @@ for i, p in enumerate(params_to_change):
 
 dfr["model_error"] = model_errors
 
+# with limit_params the model runs with zero accretion for negative values of vxa and vya, so save the values that were used
+if limit_params is True:
+    for p in ['vxa', 'vya']:
+        if p in params_to_change:
+            dfr[p] = dfr[p].clip(lower=0.0)
+
 today = datetime.datetime.now()
 today_str = '%i-%i-%i' % (today.day, today.month, today.year)
 fn = f"data/calibrated_parameters_{model_run_name}_{calibration_metric}_{today_str}.csv"
@@ -522,6 +534,9 @@ for i, r in enumerate(all_opt_results):
     for j, p in enumerate(params_to_change):
         row['start_' + p] = r.x0[j]
         row['calibrated_' + p] = r.x[j]
+        # negative accretion velocities are run as zero accretion when limit_params is True
+        if limit_params is True and p in ['vxa', 'vya']:
+            row['calibrated_' + p] = max(r.x[j], 0.0)
     rows.append(row)
 
 df_starts = pd.DataFrame(rows)
